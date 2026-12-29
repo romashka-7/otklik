@@ -68,7 +68,7 @@ PostgreSQL, RabbitMQ, Redis, Flyway, Docker, JUnit
 | [tracking](tracking/) | Spring Boot и отдельная PostgreSQL. Регистрация загрузок пикселя и переходов по ссылкам           |
 
 ```mermaid
-flowchart LR
+flowchart TD
     UI[Интерфейс] --> API[Бэкенд]
     API --> DB[(PostgreSQL)]
     API -->|ID задания| Q[RabbitMQ]
@@ -86,6 +86,13 @@ flowchart LR
 - **Персональное расписание.** Время хранится отдельно для каждого задания. Планировщик выбирает письма, срок которых наступил, а обработчик учитывает общий лимит отправки
 - **Повторная передача событий.** Бэкенд подтверждает получение после сохранения события. Если подтверждение потеряется, трекер вернёт прежний `event_id`. Уникальный ключ защищает от дублирования записи
 - **Сбой при отправке.** SMTP-сервер может принять письмо до сбоя обработчика. Если результат установить невозможно, задание получает статус `UNKNOWN`. Автоматический повтор отключён, чтобы снизить риск второго письма
+
+| Реализация | Исходный код |
+|---|---|
+| Расчёт времени отправки по активности | [CampaignActivityPlanner.java](https://github.com/romashka-7/otlkik/blob/main/backend/src/main/java/ru/otklik/backend/service/CampaignActivityPlanner.java) |
+| Синхронизация событий | [TrackingEventSync.java](https://github.com/romashka-7/otlkik/blob/main/backend/src/main/java/ru/otklik/backend/tracking/TrackingEventSync.java) |
+| Обработчик очереди RabbitMQ | [CampaignRabbitWorker.java](https://github.com/romashka-7/otlkik/blob/main/backend/src/main/java/ru/otklik/backend/scheduler/CampaignRabbitWorker.java) |
+| Интеграционные тесты рассылок | [CampaignSchedulingIntegrationTest.java](https://github.com/romashka-7/otlkik/blob/main/backend/src/test/java/ru/otklik/backend/CampaignSchedulingIntegrationTest.java) |
 
 ## Быстрый старт
 
