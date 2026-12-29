@@ -1,0 +1,49 @@
+.notifBody {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 16px;
+  align-self: center;
+  width: fit-content;
+}
+
+.notifBody svg {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+}
+
+.notifBody p {
+  font: var(--text-small);
+  line-height: 20px;
+  color: var(--text-primary);
+}
+
+.fullWidth {
+  align-self: stretch;
+  width: 100%;
+}
+
+.alert {
+  background-color: var(--state-error-tint);
+}
+
+.alert path {
+  stroke: var(--state-error);
+}
+
+.check {
+  background-color: var(--state-success-tint);
+}
+
+.check path {
+  stroke: var(--state-success);
+}
+
+.info {
+  background-color: var(--brand-primary-tint);
+}
+
+.info path {
+  stroke: var(--brand-primary);
+}

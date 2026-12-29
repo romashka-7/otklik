@@ -1,0 +1,61 @@
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.title {
+  font: var(--text-title);
+  color: var(--text-primary);
+}
+
+.bar {
+  display: flex;
+  height: 8px;
+  overflow: hidden;
+  background-color: var(--color-surface-sunken);
+}
+
+.segment {
+  height: 100%;
+  transition: width .4s ease;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.legendItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: var(--text-small);
+  color: var(--text-secondary);
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.sent { background-color: var(--state-success); }
+.sending { background-color: var(--brand-primary); }
+.failed { background-color: var(--state-error); }
+.unknown { background-color: var(--text-muted); }
+.cancelled { background-color: var(--border-strong); }
+
+.scheduled {
+  background-color: var(--brand-primary-tint);
+  box-shadow: inset 0 0 0 1px var(--brand-primary);
+}
+
+.queued {
+  background-color: var(--color-surface-sunken);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}

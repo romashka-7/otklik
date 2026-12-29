@@ -1,0 +1,103 @@
+.section {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.form,
+.confirmBox,
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--border-default);
+  background: var(--color-surface-card);
+}
+
+.fieldGroup {
+  display: grid;
+  gap: 6px;
+  font: var(--text-small-medium);
+}
+
+.dateInput {
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--border-default);
+  background: var(--color-surface-card);
+  color: var(--text-primary);
+  font: var(--text-small);
+}
+
+.templatePreview {
+  border: 1px solid var(--border-default);
+  background: var(--color-surface-sunken);
+  height: 200px;
+  overflow: hidden;
+}
+
+.templateFrame {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #fff;
+}
+
+.list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: 12px;
+}
+
+.cardTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+  gap: 12px;
+}
+
+.cardTop > :last-child {
+  flex-shrink: 0;
+}
+
+.cardTitle {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font: var(--text-small-medium);
+  color: var(--text-primary);
+}
+
+.cardMeta {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font: var(--text-small);
+  color: var(--text-secondary);
+}
+
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  font: var(--text-small);
+  color: var(--text-secondary);
+}

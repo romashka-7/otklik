@@ -1,0 +1,58 @@
+.tree {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding-block: 4px;
+  border: 1px solid var(--border-default);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-block: 10px;
+  padding-right: 16px;
+  font: var(--text-small);
+  color: var(--text-primary);
+}
+
+.toggle {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+button.toggle {
+  cursor: pointer;
+}
+
+button.toggle:disabled {
+  cursor: default;
+}
+
+button.toggle:focus-visible {
+  outline: 2px solid var(--brand-primary);
+}
+
+.chevron {
+  width: 16px;
+  height: 16px;
+  transition: transform .15s ease;
+}
+
+.open {
+  transform: rotate(90deg);
+}
+
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--border-default);
+  font: var(--text-small);
+  color: var(--text-secondary);
+}

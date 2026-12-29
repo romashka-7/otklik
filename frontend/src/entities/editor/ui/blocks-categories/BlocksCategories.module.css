@@ -1,0 +1,22 @@
+.mainContainer {
+  display: flex;
+  flex-direction: column;
+  gap: 16px
+}
+
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: 8px
+}
+
+.blockList {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px
+}
+
+.subtitle {
+  font: var(--text-caption);
+  color: var(--text-secondary)
+}

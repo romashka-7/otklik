@@ -1,0 +1,42 @@
+.chip {
+  flex-shrink: 0;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px 4px 12px;
+  border-radius: 16px;
+  font: var(--text-small);
+  color: var(--brand-primary-strong);
+  background-color: var(--brand-primary-tint);
+}
+
+.remove {
+  display: grid;
+  place-items: center;
+  color: inherit;
+  opacity: 0.75;
+  cursor: pointer;
+  border-radius: 50%;
+  transition: opacity 0.15s ease;
+}
+
+.remove:hover {
+  opacity: 1;
+}
+
+.remove:focus-visible {
+  outline: 2px solid var(--brand-primary);
+}
+
+.icon {
+  width: 14px;
+  height: 14px;
+  color: inherit;
+}
+
+.icon path {
+  color: inherit;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}

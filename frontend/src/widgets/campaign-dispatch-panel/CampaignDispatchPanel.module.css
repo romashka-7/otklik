@@ -1,0 +1,50 @@
+.section {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.meta {
+  font: var(--text-small);
+  color: var(--text-secondary);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  font: var(--text-small);
+  color: var(--text-secondary);
+}
+
+.note {
+  margin-right: auto;
+  font: var(--text-small);
+  color: var(--text-secondary);
+}
+
+.skeletonProgress {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.skeletonLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+}

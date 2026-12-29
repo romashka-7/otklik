@@ -1,0 +1,4930 @@
+openapi: "3.0.3"
+info:
+  title: "Отклик — API рассылок и трекинга"
+  version: "2026-12-16"
+  description: "Контракт основного приложения и сервиса трекинга. Пользовательские запросы используют токен из /api/v1/auth/login. Для интеграции с трекингом нужен отдельный служебный токен. Пиксель и переходы по ссылкам доступны без авторизации."
+servers:
+  - url: "http://localhost:8080"
+    description: "Локальный внутренний backend"
+security:
+  - userBearer: []
+tags:
+  - name: "Авторизация"
+  - name: "Проекты"
+  - name: "Кампании"
+  - name: "Отправители"
+  - name: "Тестовое письмо"
+  - name: "Справочники"
+  - name: "Адресаты"
+  - name: "Отправка"
+  - name: "Статистика"
+  - name: "Шаблоны"
+  - name: "Трекинг"
+paths:
+  /api/v1/auth/login:
+    post:
+      tags:
+        - "Авторизация"
+      summary: "Войти"
+      operationId: "login"
+      x-implementation-status: "implemented"
+      description: "Неверный логин/пароль и неактивный аккаунт → 401 INVALID_CREDENTIALS. Срок жизни токена 3600 секунд"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginResponse"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "Не сохранять ответ в HTTP-кеше"
+        "400":
+          description: "Неверный запрос: VALIDATION_ERROR / INVALID_PARAMETER / INVALID_REQUEST_BODY / INVALID_PAGINATION либо специальный код метода"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "UNAUTHORIZED; для login — INVALID_CREDENTIALS"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "415":
+          description: "UNSUPPORTED_MEDIA_TYPE"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "Непредвиденная ошибка; инфраструктура может вернуть иной формат"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      security: []
+  /api/v1/auth/me:
+    get:
+      tags:
+        - "Авторизация"
+      summary: "Текущий пользователь"
+      operationId: "currentUser"
+      x-implementation-status: "implemented"
+      description: "Текущий пользователь"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "Не сохранять ответ в HTTP-кеше"
+        "401":
+          description: "UNAUTHORIZED; для login — INVALID_CREDENTIALS"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "Непредвиденная ошибка; инфраструктура может вернуть иной формат"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /api/v1/auth/logout:
+    post:
+      tags:
+        - "Авторизация"
+      summary: "Отозвать текущий токен"
+      operationId: "logout"
+      x-implementation-status: "implemented"
+      description: "Без тела. Отзывается только переданный токен; клиент удаляет его локально"
+      responses:
+        "204":
+          description: "No Content"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "Не сохранять ответ в HTTP-кеше"
+        "401":
+          description: "UNAUTHORIZED; для login — INVALID_CREDENTIALS"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "Непредвиденная ошибка; инфраструктура может вернуть иной формат"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /api/v1/projects:
+    post:
+      tags:
+        - "Проекты"
+      summary: "Создать проект"
+      operationId: "createProject"
+      x-implementation-status: "implemented"
+      description: "Создатель автоматически становится участником проекта. Только администратор может ограничить аудиторию проекта при создании через recipientRestrictions."
+      responses:
+        "201":
+          description: "Created"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+        "400":
+          description: "Некорректные данные проекта или ограничения аудитории. Для некорректного списка подразделений возвращается INVALID_PROJECT_RESTRICTIONS."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "UNAUTHORIZED; для login — INVALID_CREDENTIALS"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: "PROJECT_RESTRICTIONS_ACCESS_DENIED при попытке создать ограниченный проект без роли ADMIN"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "415":
+          description: "UNSUPPORTED_MEDIA_TYPE"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "Непредвиденная ошибка; инфраструктура может вернуть иной формат"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectRequest"
+    get:
+      tags:
+        - "Проекты"
+      summary: "Список проектов"
+      operationId: "listProjects"
+      x-implementation-status: "implemented"
+      description: "ADMIN видит все, MANAGER — свои. id ASC. Пустая строка page/size → 400 INVALID_PAGINATION"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectPage"
+        "400":
+          description: "Неверный запрос: VALIDATION_ERROR / INVALID_PARAMETER / INVALID_REQUEST_BODY / INVALID_PAGINATION либо специальный код метода"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "UNAUTHORIZED; для login — INVALID_CREDENTIALS"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "Непредвиденная ошибка; инфраструктура может вернуть иной формат"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+      parameters:
+        - name: "page"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+            minimum: 0
+            default: 0
+          description: ""
+        - name: "size"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+            minimum: 1
+            maximum: 100
+            default: 20
+          description: ""
+  /api/v1/projects/{projectId}:
+    get:
+      tags:
+        - "Проекты"
+      summary: "Получить проект"
+      operationId: "getProject"
+      x-implementation-status: "implemented"
+      description: "Получить проект"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+        "400":
+          description: "Неверный запрос: VALIDATION_ERROR / INVALID_PARAMETER / INVALID_REQUEST_BODY / INVALID_PAGINATION либо специальный код метода"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "UNAUTHORIZED; для login — INVALID_CREDENTIALS"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: "PROJECT_ACCESS_DENIED либо специальный код метода"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "Объект не найден: PROJECT_NOT_FOUND / CAMPAIGN_NOT_FOUND / SENDER_NOT_FOUND / TEMPLATE_NOT_FOUND / DISPATCH_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "Непредвиденная ошибка; инфраструктура может вернуть иной формат"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+          description: ""
+    patch:
+      tags:
+        - "Проекты"
+      summary: "Изменить название или описание проекта"
+      operationId: "updateProjectDetails"
+      x-implementation-status: "implemented"
+      description: "Создатель проекта или администратор может изменить название и описание. Передаются только изменяемые поля. Значение null в description очищает описание."
+      parameters:
+        - name: "projectId"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+          description: ""
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectUpdateRequest"
+            example:
+              name: "Учебные рассылки"
+              description: null
+      responses:
+        "200":
+          description: "Проект обновлён"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+              example:
+                id: 10
+                name: "Учебные рассылки"
+                description: null
+        "400":
+          description: "Пустой запрос или неверные поля"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "Требуется вход"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: "Недостаточно прав или нет доступа к проекту"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "Кампания, проект или другой объект не найден"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    delete:
+      tags:
+        - "Проекты"
+      summary: "Мягко удалить проект"
+      operationId: "softDeleteProject"
+      x-implementation-status: "implemented"
+      description: "Создатель проекта или администратор может скрыть проект и его данные из списков и отчётов. Если есть активные задания, сервер возвращает 409 PROJECT_HAS_ACTIVE_DISPATCHES."
+      parameters:
+        - name: "projectId"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+          description: ""
+      responses:
+        "204":
+          description: "Операция выполнена"
+        "401":
+          description: "Требуется вход"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: "Недостаточно прав или нет доступа к проекту"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "Кампания, проект или другой объект не найден"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: "PROJECT_HAS_ACTIVE_DISPATCHES"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /api/v1/projects/{projectId}/campaigns:
+    post:
+      tags:
+        - "Кампании"
+      summary: "Создать черновик"
+      operationId: "createCampaign"
+      x-implementation-status: "implemented"
+      description: "Создать черновик"
+      responses:
+        "201":
+          description: "Created"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Campaign"
+        "400":
+          description: "Неверный запрос: VALIDATION_ERROR / INVALID_PARAMETER / INVALID_REQUEST_BODY / INVALID_PAGINATION либо специальный код метода"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "UNAUTHORIZED; для login — INVALID_CREDENTIALS"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: "PROJECT_ACCESS_DENIED либо специальный код метода"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "Объект не найден: PROJECT_NOT_FOUND / CAMPAIGN_NOT_FOUND / SENDER_NOT_FOUND / TEMPLATE_NOT_FOUND / DISPATCH_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "415":
+          description: "UNSUPPORTED_MEDIA_TYPE"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "Непредвиденная ошибка; инфраструктура может вернуть иной формат"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+          description: ""
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CampaignRequest"
+    get:
+      tags:
+        - "Кампании"
+      summary: "Кампании проекта"
+      operationId: "listCampaigns"
+      x-implementation-status: "implemented"
+      description: "Сортировка id ASC. Возвращается страница, не массив"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CampaignPage"
+        "400":
+          description: "Неверный запрос: VALIDATION_ERROR / INVALID_PARAMETER / INVALID_REQUEST_BODY / INVALID_PAGINATION либо специальный код метода"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "UNAUTHORIZED; для login — INVALID_CREDENTIALS"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: "PROJECT_ACCESS_DENIED либо специальный код метода"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "Объект не найден: PROJECT_NOT_FOUND / CAMPAIGN_NOT_FOUND / SENDER_NOT_FOUND / TEMPLATE_NOT_FOUND / DISPATCH_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "Непредвиденная ошибка; инфраструктура может вернуть иной формат"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+          description: ""
+        - name: "page"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+            minimum: 0
+            default: 0
+          description: ""
+        - name: "size"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+            minimum: 1
+            maximum: 100
+            default: 20
+          description: ""
+  /api/v1/campaigns/{campaignId}:
+    get:
+      tags:
+        - "Кампании"
+      summary: "Открыть кампанию"
+      operationId: "getCampaign"
+      x-implementation-status: "implemented"
+      description: "Открыть кампанию"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Campaign"
+        "400":
+          description: "Неверный запрос: VALIDATION_ERROR / INVALID_PARAMETER / INVALID_REQUEST_BODY / INVALID_PAGINATION либо специальный код метода"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "UNAUTHORIZED; для login — INVALID_CREDENTIALS"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: "PROJECT_ACCESS_DENIED либо специальный код метода"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "Объект не найден: PROJECT_NOT_FOUND / CAMPAIGN_NOT_FOUND / SENDER_NOT_FOUND / TEMPLATE_NOT_FOUND / DISPATCH_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "Непредвиденная ошибка; инфраструктура может вернуть иной формат"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+      parameters:
+        - name: "campaignId"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+          description: ""
+    put:
+      tags:
+        - "Кампании"
+      summary: "Сохранить черновик"
+      operationId: "updateCampaign"
+      x-implementation-status: "implemented"
+      description: "Только DRAFT. Полная замена полей. Пропущенные nullable-поля сбрасываются, sendMode становится COMMON. Чужой senderId → INVALID_SENDER"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Campaign"
+        "400":
+          description: "Неверный запрос: VALIDATION_ERROR / INVALID_PARAMETER / INVALID_REQUEST_BODY / INVALID_PAGINATION либо специальный код метода"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "UNAUTHORIZED; для login — INVALID_CREDENTIALS"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: "PROJECT_ACCESS_DENIED либо специальный код метода"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "Объект не найден: PROJECT_NOT_FOUND / CAMPAIGN_NOT_FOUND / SENDER_NOT_FOUND / TEMPLATE_NOT_FOUND / DISPATCH_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: "Конфликт: CAMPAIGN_NOT_EDITABLE / IDEMPOTENCY_CONFLICT / TRACKING_CODE_CONFLICT"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "415":
+          description: "UNSUPPORTED_MEDIA_TYPE"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "Непредвиденная ошибка; инфраструктура может вернуть иной формат"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+      parameters:
+        - name: "campaignId"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+          description: ""
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CampaignRequest"
+    delete:
+      tags:
+        - "Кампании"
+      summary: "Мягко удалить кампанию"
+      operationId: "softDeleteCampaign"
+      x-implementation-status: "implemented"
+      description: "Участник проекта может скрыть кампанию из списков и отчётов. При незавершённой отправке сервер возвращает 409 CAMPAIGN_HAS_ACTIVE_DISPATCH."
+      parameters:
+        - name: "campaignId"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+          description: ""
+      responses:
+        "204":
+          description: "Операция выполнена"
+        "401":
+          description: "Требуется вход"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: "Недостаточно прав или нет доступа к проекту"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "Кампания, проект или другой объект не найден"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: "CAMPAIGN_HAS_ACTIVE_DISPATCH"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /api/v1/projects/{projectId}/senders:
+    get:
+      tags:
+        - "Отправители"
+      summary: "Отправители проекта"
+      operationId: "listSenders"
+      x-implementation-status: "implemented"
+      description: "Отправители проекта"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                type: "array"
+                items:
+                  $ref: "#/components/schemas/Sender"
+        "400":
+          description: "Неверный запрос: VALIDATION_ERROR / INVALID_PARAMETER / INVALID_REQUEST_BODY / INVALID_PAGINATION либо специальный код метода"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "UNAUTHORIZED; для login — INVALID_CREDENTIALS"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: "PROJECT_ACCESS_DENIED либо специальный код метода"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "Объект не найден: PROJECT_NOT_FOUND / CAMPAIGN_NOT_FOUND / SENDER_NOT_FOUND / TEMPLATE_NOT_FOUND / DISPATCH_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "Непредвиденная ошибка; инфраструктура может вернуть иной формат"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+          description: ""
+    post:
+      tags:
+        - "Отправители"
+      summary: "Создать отправителя"
+      description: "Добавляет отправителя в проект. E-mail и имя проверяются перед использованием в письме."
+      operationId: "createSender"
+      x-implementation-status: "implemented"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SenderCreateRequest"
+            example:
+              email: "hr@example.test"
+              displayName: "HR"
+      responses:
+        "201":
+          description: "Отправитель создан"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Sender"
+        "400":
+          description: "Неверные данные отправителя"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "Требуется вход"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: "Нет доступа к проекту"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "Проект не найден"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: "SENDER_EMAIL_CONFLICT"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /api/v1/campaigns/{campaignId}/test-send:
+    post:
+      tags:
+        - "Тестовое письмо"
+      summary: "Тестовое письмо с проверкой трекинга"
+      operationId: "testSend"
+      x-implementation-status: "implemented"
+      description: "Отправляет тестовое письмо из черновика на один адрес. Нужны senderId, тема и HTML. Подстановка данных доступна только для сотрудника текущего аккаунта. Лимит составляет 10 запросов за 60 секунд. По умолчанию trackingEnabled=false. При true сервис регистрирует коды до отправки по SMTP. При ошибке регистрации задание получает статус FAILED и код TRACKING_SETUP_FAILED. События тестового письма исключены из статистики кампании."
+      responses:
+        "202":
+          description: "Accepted — принято, не подтверждает доставку"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TestSendResponse"
+              example:
+                testMessageId: "3ab341cb-f682-4a10-a2b8-3dab0ca7aa41"
+                status: "QUEUED"
+        "400":
+          description: "Неверный запрос: VALIDATION_ERROR / INVALID_PARAMETER / INVALID_REQUEST_BODY / INVALID_PAGINATION либо специальный код метода"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "UNAUTHORIZED; для login — INVALID_CREDENTIALS"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: "PROJECT_ACCESS_DENIED либо специальный код метода"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "Объект не найден: PROJECT_NOT_FOUND / CAMPAIGN_NOT_FOUND / SENDER_NOT_FOUND / TEMPLATE_NOT_FOUND / DISPATCH_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: "Конфликт: CAMPAIGN_NOT_EDITABLE / IDEMPOTENCY_CONFLICT / TRACKING_CODE_CONFLICT"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "415":
+          description: "UNSUPPORTED_MEDIA_TYPE"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: "TOO_MANY_REQUESTS: 10 принятых тестов за последние 60 секунд"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "Непредвиденная ошибка; инфраструктура может вернуть иной формат"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+      parameters:
+        - name: "campaignId"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+          description: ""
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TestSendRequest"
+            example:
+              to: "manager@example.test"
+              previewEmployeeId: 42
+              trackingEnabled: true
+  /api/v1/projects/{projectId}/departments:
+    get:
+      tags:
+        - "Справочники"
+      summary: "Доступная оргструктура"
+      operationId: "listDepartments"
+      x-implementation-status: "implemented"
+      description: "Плоский массив без пагинации. parentId указывает на доступный узел; недоступный родитель заменяется null без раскрытия его имени\n\nПравила текущего контракта:\n- `parentId` связывает узел с родителем в этом же массиве\n- Если родитель недоступен, возвращается `parentId: null`\n- Пагинации нет, пустой результат — `[]`\n- Выбор дочерних подразделений управляется отдельно через `includeChildDepartments`"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                type: "array"
+                items:
+                  $ref: "#/components/schemas/Department"
+              example:
+                - id: 10
+                  name: "Дирекция персонала"
+                  parentId: null
+                - id: 11
+                  name: "Отдел обучения"
+                  parentId: 10
+        "400":
+          description: "Неверный запрос: VALIDATION_ERROR / INVALID_PARAMETER / INVALID_REQUEST_BODY / INVALID_PAGINATION либо специальный код метода"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "UNAUTHORIZED; для login — INVALID_CREDENTIALS"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: "PROJECT_ACCESS_DENIED либо специальный код метода"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "Объект не найден: PROJECT_NOT_FOUND / CAMPAIGN_NOT_FOUND / SENDER_NOT_FOUND / TEMPLATE_NOT_FOUND / DISPATCH_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "Непредвиденная ошибка; инфраструктура может вернуть иной формат"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+          description: ""
+  /api/v1/projects/{projectId}/groups:
+    get:
+      tags:
+        - "Справочники"
+      summary: "Группы"
+      operationId: "listGroups"
+      x-implementation-status: "implemented"
+      description: "Группы"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GroupPage"
+              example:
+                items:
+                  - id: 7
+                    name: "Сотрудники обучения"
+                page: 0
+                size: 20
+                totalElements: 1
+        "400":
+          description: "Неверный запрос: VALIDATION_ERROR / INVALID_PARAMETER / INVALID_REQUEST_BODY / INVALID_PAGINATION либо специальный код метода"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "UNAUTHORIZED; для login — INVALID_CREDENTIALS"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: "PROJECT_ACCESS_DENIED либо специальный код метода"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "Объект не найден: PROJECT_NOT_FOUND / CAMPAIGN_NOT_FOUND / SENDER_NOT_FOUND / TEMPLATE_NOT_FOUND / DISPATCH_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "Непредвиденная ошибка; инфраструктура может вернуть иной формат"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: "RECIPIENT_SOURCE_UNAVAILABLE"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+          description: ""
+        - name: "q"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            maxLength: 100
+          description: "По части названия, без регистра; пустая строка не фильтрует"
+        - name: "page"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+            minimum: 0
+            default: 0
+          description: ""
+        - name: "size"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+            minimum: 1
+            maximum: 100
+            default: 20
+          description: ""
+    post:
+      tags:
+        - "Справочники"
+      summary: "Создать группу Отклика"
+      operationId: "createRecipientGroup"
+      x-implementation-status: "implemented"
+      description: "Участник проекта указывает сотрудников и вложенные группы из доступной проекту аудитории."
+      parameters:
+        - name: "projectId"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+          description: ""
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecipientGroupCreateRequest"
+            example:
+              name: "Команда обучения"
+              employeeIds:
+                - 101
+                - 102
+              groupIds:
+                - 7
+      responses:
+        "201":
+          description: "Группа создана"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Group"
+              example:
+                id: 8
+                name: "Команда обучения"
+        "400":
+          description: "INVALID_GROUP_MEMBERS или ошибка в структуре запроса"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "Требуется вход"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: "Недостаточно прав или нет доступа к проекту"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "Кампания, проект или другой объект не найден"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /api/v1/projects/{projectId}/employees:
+    get:
+      tags:
+        - "Справочники"
+      summary: "Сотрудники"
+      operationId: "listEmployees"
+      x-implementation-status: "implemented"
+      description: "Возвращает доступных сотрудников с действующим email по возрастанию id. Все фильтры применяются одновременно. Уволенные и обезличенные сотрудники исключаются. Для includeChildDepartments=true нужен departmentId. При недоступном или неизвестном подразделении сервер возвращает 404 DEPARTMENT_NOT_FOUND."
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmployeePage"
+              example:
+                items:
+                  - id: 42
+                    fullName: "Иванов Иван Иванович"
+                    email: "ivanov@example.test"
+                    departmentId: 11
+                    city: "Москва"
+                page: 0
+                size: 20
+                totalElements: 1
+        "400":
+          description: "Неверный запрос: VALIDATION_ERROR / INVALID_PARAMETER / INVALID_REQUEST_BODY / INVALID_PAGINATION либо специальный код метода"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "UNAUTHORIZED; для login — INVALID_CREDENTIALS"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: "PROJECT_ACCESS_DENIED либо специальный код метода"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "Объект не найден: PROJECT_NOT_FOUND / CAMPAIGN_NOT_FOUND / SENDER_NOT_FOUND / TEMPLATE_NOT_FOUND / DISPATCH_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "Непредвиденная ошибка; инфраструктура может вернуть иной формат"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: "RECIPIENT_SOURCE_UNAVAILABLE"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+          description: ""
+        - name: "q"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            maxLength: 100
+          description: "Часть ФИО/email"
+        - name: "departmentId"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+          description: ""
+        - name: "includeChildDepartments"
+          in: "query"
+          required: false
+          schema:
+            type: "boolean"
+            default: false
+          description: ""
+        - name: "city"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            maxLength: 255
+          description: "Точное совпадение без регистра"
+        - name: "page"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+            minimum: 0
+            default: 0
+          description: ""
+        - name: "size"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+            minimum: 1
+            maximum: 100
+            default: 20
+          description: ""
+        - name: "gender"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            enum:
+              - "M"
+              - "F"
+          description: "Фильтр по полу сотрудника."
+  /api/v1/campaigns/{campaignId}/recipients:
+    get:
+      tags:
+        - "Адресаты"
+      summary: "Сохранённый выбор"
+      operationId: "getRecipients"
+      x-implementation-status: "implemented"
+      description: "Возвращает сохранённые правила выбора адресатов. При пустом выборе возвращает пустые массивы ID. Пустой mailGroupEmails опускается."
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecipientSelectionResponse"
+              example:
+                campaignId: 10
+                selection:
+                  employeeIds:
+                    - 42
+                  departmentIds: []
+                  groupIds: []
+                  includeChildDepartments: false
+                  filters: {}
+                  mailGroupEmails:
+                    - "hr@example.test"
+        "400":
+          description: "Неверный запрос: VALIDATION_ERROR / INVALID_PARAMETER / INVALID_REQUEST_BODY / INVALID_PAGINATION либо специальный код метода"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "UNAUTHORIZED; для login — INVALID_CREDENTIALS"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: "PROJECT_ACCESS_DENIED либо специальный код метода"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "Объект не найден: PROJECT_NOT_FOUND / CAMPAIGN_NOT_FOUND / SENDER_NOT_FOUND / TEMPLATE_NOT_FOUND / DISPATCH_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "Непредвиденная ошибка; инфраструктура может вернуть иной формат"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+      parameters:
+        - name: "campaignId"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+          description: ""
+    put:
+      tags:
+        - "Адресаты"
+      summary: "Сохранить выбор"
+      operationId: "saveRecipients"
+      x-implementation-status: "implemented"
+      description: "Полностью заменяет выбор адресатов черновика. В проекте с ограничениями список mailGroupEmails должен быть пустым. Для employeeEmails сервер проверяет доступность сотрудников при сохранении и повторно при запуске."
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecipientSelectionResponse"
+        "400":
+          description: "Некорректные данные адресатов. Для неверного формата email возвращается INVALID_MAIL_GROUP_EMAIL или INVALID_EMPLOYEE_EMAIL."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "UNAUTHORIZED; для login — INVALID_CREDENTIALS"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: "PROJECT_ACCESS_DENIED при отсутствии доступа. MAIL_GROUPS_NOT_ALLOWED для почтовых групп в ограниченном проекте. EMPLOYEE_EMAIL_UNAVAILABLE для неизвестного, неоднозначного или недоступного адреса сотрудника."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "Объект не найден: PROJECT_NOT_FOUND / CAMPAIGN_NOT_FOUND / SENDER_NOT_FOUND / TEMPLATE_NOT_FOUND / DISPATCH_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: "Конфликт: CAMPAIGN_NOT_EDITABLE / IDEMPOTENCY_CONFLICT / TRACKING_CODE_CONFLICT"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "415":
+          description: "UNSUPPORTED_MEDIA_TYPE"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "Непредвиденная ошибка; инфраструктура может вернуть иной формат"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+      parameters:
+        - name: "campaignId"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+          description: ""
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecipientSelection"
+            examples:
+              employeeAndMailGroup:
+                summary: "Сотрудник и адрес почтовой группы в проекте без ограничений"
+                value:
+                  employeeIds:
+                    - 42
+                  departmentIds: []
+                  groupIds: []
+                  includeChildDepartments: false
+                  filters: {}
+                  mailGroupEmails:
+                    - "hr@example.test"
+              employeeByEmail:
+                summary: "Поиск сотрудника по email с фильтром по полу"
+                value:
+                  employeeIds: []
+                  departmentIds: []
+                  groupIds: []
+                  includeChildDepartments: false
+                  filters:
+                    gender: "F"
+                  employeeEmails:
+                    - "anna@example.test"
+  /api/v1/campaigns/{campaignId}/recipients/preview:
+    post:
+      tags:
+        - "Адресаты"
+      summary: "Рассчитать адресатов"
+      operationId: "previewRecipients"
+      x-implementation-status: "implemented"
+      description: "Рассчитывает аудиторию черновика и сохраняет временный снимок на 30 минут. Выбор кампании при этом не меняется. Внутренние группы раскрываются рекурсивно. Почтовая группа учитывается одним адресом. Результат включает примеры, полные счётчики и previewId. При запуске кампания рассчитывает состав повторно."
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecipientPreview"
+              example:
+                previewId: "13cf45af-5078-423e-87ac-50a41e73ac21"
+                expiresAt: "2027-01-15T10:30:00Z"
+                campaignId: 10
+                calculatedAt: "2027-01-15T10:00:00Z"
+                candidateCount: 2
+                acceptedCount: 2
+                rejectedCount: 0
+                accepted:
+                  - recipientType: "EMPLOYEE"
+                    employeeId: 42
+                    fullName: "Анна Смирнова"
+                    email: "anna@example.test"
+                  - recipientType: "MAIL_GROUP"
+                    employeeId: null
+                    fullName: "hr@example.test"
+                    email: "hr@example.test"
+                rejected: []
+                rejectionSummary: []
+                acceptedTruncated: false
+                rejectedTruncated: false
+        "400":
+          description: "Некорректные данные адресатов. Для неверного формата email возвращается INVALID_MAIL_GROUP_EMAIL или INVALID_EMPLOYEE_EMAIL."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "UNAUTHORIZED; для login — INVALID_CREDENTIALS"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: "PROJECT_ACCESS_DENIED либо специальный код метода / MAIL_GROUPS_NOT_ALLOWED для непустого mailGroupEmails в ограниченном проекте"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "Объект не найден: PROJECT_NOT_FOUND / CAMPAIGN_NOT_FOUND / SENDER_NOT_FOUND / TEMPLATE_NOT_FOUND / DISPATCH_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: "Конфликт: CAMPAIGN_NOT_EDITABLE / IDEMPOTENCY_CONFLICT / TRACKING_CODE_CONFLICT"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "415":
+          description: "UNSUPPORTED_MEDIA_TYPE"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "Непредвиденная ошибка; инфраструктура может вернуть иной формат"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: "RECIPIENT_SOURCE_UNAVAILABLE"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+      parameters:
+        - name: "campaignId"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+          description: ""
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecipientPreviewRequest"
+            examples:
+              employeeAndMailGroup:
+                summary: "Сотрудник и адрес почтовой группы в проекте без ограничений"
+                value:
+                  employeeIds:
+                    - 42
+                  departmentIds: []
+                  groupIds: []
+                  includeChildDepartments: false
+                  filters: {}
+                  mailGroupEmails:
+                    - "hr@example.test"
+                  sampleSize: 20
+              employeeByEmail:
+                summary: "Поиск сотрудника по email с фильтром по полу"
+                value:
+                  employeeIds: []
+                  departmentIds: []
+                  groupIds: []
+                  includeChildDepartments: false
+                  filters:
+                    gender: "F"
+                  employeeEmails:
+                    - "anna@example.test"
+                  sampleSize: 20
+  /api/v1/campaigns/{campaignId}/send:
+    post:
+      tags:
+        - "Отправка"
+      summary: "Запустить отправку"
+      operationId: "sendCampaign"
+      x-implementation-status: "implemented"
+      description: "Без тела. Повтор с тем же ключом возвращает исходный запуск. Перед запуском пересчитываются сохранённые адресаты. INDIVIDUAL создаёт отдельные письма сотрудникам, COMMON использует общий BCC для сотрудников. Каждый почтовый адрес группы получает отдельное письмо со своим кодом трекинга. Ответ 202 означает приём задания."
+      responses:
+        "202":
+          description: "Accepted — принято, не подтверждает доставку"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DispatchAccepted"
+              example:
+                dispatchId: "e4af5740-ce39-4cff-b854-1a2f06105e5b"
+                campaignId: 10
+                status: "QUEUED"
+                recipientCount: 1
+        "400":
+          description: "Неверный запрос: VALIDATION_ERROR / INVALID_PARAMETER / INVALID_REQUEST_BODY / INVALID_PAGINATION либо специальный код метода / MAIL_GROUP_PERSONALIZATION_UNSUPPORTED при персональных переменных в письме для группы"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "UNAUTHORIZED; для login — INVALID_CREDENTIALS"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: "PROJECT_ACCESS_DENIED либо специальный код метода / MAIL_GROUPS_NOT_ALLOWED для непустого mailGroupEmails в ограниченном проекте"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "Объект не найден: PROJECT_NOT_FOUND / CAMPAIGN_NOT_FOUND / SENDER_NOT_FOUND / TEMPLATE_NOT_FOUND / DISPATCH_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: "Конфликт: CAMPAIGN_NOT_EDITABLE / IDEMPOTENCY_CONFLICT / TRACKING_CODE_CONFLICT"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "Непредвиденная ошибка; инфраструктура может вернуть иной формат"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+      parameters:
+        - name: "campaignId"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+          description: ""
+        - name: "Idempotency-Key"
+          in: "header"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "UUID одного намерения отправки"
+  /api/v1/dispatches/{dispatchId}:
+    get:
+      tags:
+        - "Отправка"
+      summary: "Состояние запуска"
+      operationId: "getDispatch"
+      x-implementation-status: "implemented"
+      description: "total = scheduled + queued + sending + sent + failed + unknown + cancelled + skipped. Поля scheduled и skipped при нуле опускаются. COMPLETED означает завершение обработки. У отдельных писем возможны ошибки. В unknown учитываются письма с неизвестным результатом SMTP."
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Dispatch"
+              example:
+                dispatchId: "e4af5740-ce39-4cff-b854-1a2f06105e5b"
+                campaignId: 10
+                status: "SENDING"
+                total: 5
+                queued: 2
+                sending: 1
+                sent: 2
+                failed: 0
+                unknown: 0
+                cancelled: 0
+        "400":
+          description: "Неверный запрос: VALIDATION_ERROR / INVALID_PARAMETER / INVALID_REQUEST_BODY / INVALID_PAGINATION либо специальный код метода"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "UNAUTHORIZED; для login — INVALID_CREDENTIALS"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: "PROJECT_ACCESS_DENIED либо специальный код метода"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "Объект не найден: PROJECT_NOT_FOUND / CAMPAIGN_NOT_FOUND / SENDER_NOT_FOUND / TEMPLATE_NOT_FOUND / DISPATCH_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "Непредвиденная ошибка; инфраструктура может вернуть иной формат"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+      parameters:
+        - name: "dispatchId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+          description: ""
+  /api/v1/campaigns/{campaignId}/statistics:
+    get:
+      tags:
+        - "Статистика"
+      summary: "Метрики кампании"
+      operationId: "getStatistics"
+      x-implementation-status: "implemented"
+      description: "Только обычные письма. sentMessages — принято SMTP. OPEN или CLICK увеличивает уникальные открытия; CLICK также уникальные переходы. Повторы не удваивают показатели. Сбой синхронизации не обнуляет счётчики. Картинка не доказывает чтение человеком"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Statistics"
+              example:
+                campaignId: 10
+                sentMessages: 5
+                uniqueOpenedMessages: 3
+                uniqueClickedMessages: 2
+                lastSyncedAt: "2026-11-18T12:00:00Z"
+        "400":
+          description: "Неверный запрос: VALIDATION_ERROR / INVALID_PARAMETER / INVALID_REQUEST_BODY / INVALID_PAGINATION либо специальный код метода"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "UNAUTHORIZED; для login — INVALID_CREDENTIALS"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: "PROJECT_ACCESS_DENIED либо специальный код метода"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "Объект не найден: PROJECT_NOT_FOUND / CAMPAIGN_NOT_FOUND / SENDER_NOT_FOUND / TEMPLATE_NOT_FOUND / DISPATCH_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "Непредвиденная ошибка; инфраструктура может вернуть иной формат"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+      parameters:
+        - name: "campaignId"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+          description: ""
+  /api/v1/projects/{projectId}/templates:
+    post:
+      tags:
+        - "Шаблоны"
+      summary: "Создать шаблон"
+      operationId: "createTemplate"
+      x-implementation-status: "implemented"
+      description: "Создать шаблон"
+      responses:
+        "201":
+          description: "Created"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Template"
+        "400":
+          description: "Неверный запрос: VALIDATION_ERROR / INVALID_PARAMETER / INVALID_REQUEST_BODY / INVALID_PAGINATION либо специальный код метода"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "UNAUTHORIZED; для login — INVALID_CREDENTIALS"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: "PROJECT_ACCESS_DENIED либо специальный код метода"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "Объект не найден: PROJECT_NOT_FOUND / CAMPAIGN_NOT_FOUND / SENDER_NOT_FOUND / TEMPLATE_NOT_FOUND / DISPATCH_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "415":
+          description: "UNSUPPORTED_MEDIA_TYPE"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "Непредвиденная ошибка; инфраструктура может вернуть иной формат"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+          description: ""
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TemplateCreate"
+            example:
+              name: "Приглашение"
+              htmlBody: "<p>Здравствуйте, {{имя}}!</p>"
+              editorState: null
+              isPublic: false
+    get:
+      tags:
+        - "Шаблоны"
+      summary: "Список шаблонов"
+      operationId: "listTemplates"
+      x-implementation-status: "implemented"
+      description: "Массив без пагинации, без HTML/editorState. public — публичные других проектов, own — своего, all — оба"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                type: "array"
+                items:
+                  $ref: "#/components/schemas/TemplateSummary"
+              example:
+                - id: 21
+                  projectId: 1
+                  name: "Приглашение"
+                  isPublic: false
+                  createdBy: 5
+                  createdAt: "2026-11-18T10:00:00Z"
+                  updatedAt: "2026-11-18T10:00:00Z"
+        "400":
+          description: "Неверный запрос: VALIDATION_ERROR / INVALID_PARAMETER / INVALID_REQUEST_BODY / INVALID_PAGINATION либо специальный код метода"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "UNAUTHORIZED; для login — INVALID_CREDENTIALS"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: "PROJECT_ACCESS_DENIED либо специальный код метода"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "Объект не найден: PROJECT_NOT_FOUND / CAMPAIGN_NOT_FOUND / SENDER_NOT_FOUND / TEMPLATE_NOT_FOUND / DISPATCH_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "Непредвиденная ошибка; инфраструктура может вернуть иной формат"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+          description: ""
+        - name: "scope"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            enum:
+              - "own"
+              - "public"
+              - "all"
+            default: "all"
+          description: ""
+  /api/v1/templates/{id}:
+    get:
+      tags:
+        - "Шаблоны"
+      summary: "Открыть шаблон"
+      operationId: "getTemplate"
+      x-implementation-status: "implemented"
+      description: "Свой или публичный шаблон"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Template"
+        "400":
+          description: "Неверный запрос: VALIDATION_ERROR / INVALID_PARAMETER / INVALID_REQUEST_BODY / INVALID_PAGINATION либо специальный код метода"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "UNAUTHORIZED; для login — INVALID_CREDENTIALS"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: "PROJECT_ACCESS_DENIED либо специальный код метода"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "Объект не найден: PROJECT_NOT_FOUND / CAMPAIGN_NOT_FOUND / SENDER_NOT_FOUND / TEMPLATE_NOT_FOUND / DISPATCH_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "Непредвиденная ошибка; инфраструктура может вернуть иной формат"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+          description: ""
+    delete:
+      tags:
+        - "Шаблоны"
+      summary: "Мягко удалить шаблон"
+      operationId: "deleteTemplate"
+      x-implementation-status: "implemented"
+      description: "Удаление доступно пользователям с правом изменения шаблона. Шаблон скрывается из списков и становится недоступен для новых кампаний. Уже созданные кампании сохраняют содержимое письма."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+      responses:
+        "204":
+          description: "Шаблон удалён. Тела ответа нет."
+        "400":
+          description: "INVALID_PARAMETER"
+        "401":
+          description: "UNAUTHORIZED"
+        "403":
+          description: "TEMPLATE_NOT_EDITABLE или PROJECT_ACCESS_DENIED"
+        "404":
+          description: "TEMPLATE_NOT_FOUND"
+    put:
+      tags:
+        - "Шаблоны"
+      summary: "Изменить шаблон"
+      operationId: "updateTemplate"
+      x-implementation-status: "implemented"
+      description: "Только проект-владелец; чужой публичный → TEMPLATE_NOT_EDITABLE. PUT заменяет поля, не видимость. Пропуск editorState → null"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Template"
+        "400":
+          description: "Неверный запрос: VALIDATION_ERROR / INVALID_PARAMETER / INVALID_REQUEST_BODY / INVALID_PAGINATION либо специальный код метода"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "UNAUTHORIZED; для login — INVALID_CREDENTIALS"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: "PROJECT_ACCESS_DENIED либо специальный код метода"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "Объект не найден: PROJECT_NOT_FOUND / CAMPAIGN_NOT_FOUND / SENDER_NOT_FOUND / TEMPLATE_NOT_FOUND / DISPATCH_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "415":
+          description: "UNSUPPORTED_MEDIA_TYPE"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "Непредвиденная ошибка; инфраструктура может вернуть иной формат"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+          description: ""
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TemplateUpdate"
+            example:
+              name: "Приглашение"
+              htmlBody: "<p>Здравствуйте, {{имя}}! Ждём вас.</p>"
+              editorState: null
+  /api/v1/templates/{id}/visibility:
+    patch:
+      tags:
+        - "Шаблоны"
+      summary: "Видимость шаблона"
+      operationId: "setTemplateVisibility"
+      x-implementation-status: "implemented"
+      description: "Только владелец. Созданные копированием шаблона кампании не меняются"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Template"
+        "400":
+          description: "Неверный запрос: VALIDATION_ERROR / INVALID_PARAMETER / INVALID_REQUEST_BODY / INVALID_PAGINATION либо специальный код метода"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "UNAUTHORIZED; для login — INVALID_CREDENTIALS"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: "PROJECT_ACCESS_DENIED либо специальный код метода"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "Объект не найден: PROJECT_NOT_FOUND / CAMPAIGN_NOT_FOUND / SENDER_NOT_FOUND / TEMPLATE_NOT_FOUND / DISPATCH_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "415":
+          description: "UNSUPPORTED_MEDIA_TYPE"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "Непредвиденная ошибка; инфраструктура может вернуть иной формат"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+          description: ""
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TemplateVisibility"
+            example:
+              isPublic: true
+  /integration/v1/tracking/{code}:
+    put:
+      tags:
+        - "Трекинг"
+      summary: "Зарегистрировать код пикселя"
+      operationId: "registerTracking"
+      x-implementation-status: "implemented"
+      description: "Бэкенд регистрирует случайный код письма перед SMTP. Повторная регистрация возвращает тот же код."
+      parameters:
+        - name: "code"
+          in: "path"
+          required: true
+          schema:
+            $ref: "#/components/schemas/TrackingTokenCode"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TrackingOpenRequest"
+            example:
+              type: "OPEN"
+              targetUrl: null
+      responses:
+        "200":
+          description: "Код уже зарегистрирован"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrackingCode"
+        "201":
+          description: "Код зарегистрирован"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrackingCode"
+        "400":
+          description: "Некорректный код или тело запроса"
+        "401":
+          description: "Отсутствует или неверен служебный токен"
+      security:
+        - serviceBearer: []
+      servers:
+        - url: "http://localhost:8081"
+          description: "Локальный tracking"
+  /integration/v1/tracking/{message}/links/{link}:
+    put:
+      tags:
+        - "Трекинг"
+      summary: "Зарегистрировать ссылку письма"
+      operationId: "registerTrackingLink"
+      x-implementation-status: "implemented"
+      description: "Код ссылки привязывается к ранее зарегистрированному коду письма."
+      parameters:
+        - name: "message"
+          in: "path"
+          required: true
+          schema:
+            $ref: "#/components/schemas/TrackingTokenCode"
+        - name: "link"
+          in: "path"
+          required: true
+          schema:
+            $ref: "#/components/schemas/TrackingTokenCode"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TrackingLinkRequest"
+            example:
+              url: "https://example.org/survey"
+      responses:
+        "201":
+          description: "Ссылка зарегистрирована"
+        "400":
+          description: "Некорректный код или исходный HTTP/HTTPS-адрес"
+        "401":
+          description: "Отсутствует или неверен служебный токен"
+        "409":
+          description: "Код письма отсутствует или код ссылки уже зарегистрирован"
+      security:
+        - serviceBearer: []
+      servers:
+        - url: "http://localhost:8081"
+          description: "Локальный tracking"
+  /integration/v1/tracking/events:
+    get:
+      tags:
+        - "Трекинг"
+      summary: "Забрать события трекинга"
+      operationId: "getTrackingEvents"
+      x-implementation-status: "implemented"
+      description: "Возвращает до 100 неподтверждённых событий по времени и ID. Для открытия link равен null, для перехода содержит код ссылки. Поле ip может быть null. События доступны до подтверждения. При отсутствии событий возвращается пустой массив."
+      responses:
+        "200":
+          description: "Массив неподтверждённых событий"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrackingEvents"
+              example:
+                - id: "97ecaa70-971b-4bbf-953f-55f0a6623c50"
+                  code: "exampleOpenCode00000000001"
+                  link: null
+                  time: "2026-11-18T12:00:00Z"
+                  ip: "192.0.2.10"
+                - id: "36e2acbb-7e14-4a62-aff5-679c9bdd73c1"
+                  code: "exampleOpenCode00000000001"
+                  link: "exampleClickCode0000000001"
+                  time: "2026-11-18T12:00:20Z"
+                  ip: null
+        "401":
+          description: "Отсутствует или неверен служебный токен"
+      security:
+        - serviceBearer: []
+      servers:
+        - url: "http://localhost:8081"
+          description: "Локальный tracking"
+  /integration/v1/tracking/events/ack:
+    post:
+      tags:
+        - "Трекинг"
+      summary: "Подтвердить получение событий"
+      operationId: "acknowledgeTrackingEvents"
+      x-implementation-status: "implemented"
+      description: "Принимает массив из 1–100 UUID событий. Подтверждённые события исключаются из следующей выдачи, их IP-адреса в сервисе трекинга очищаются. Повторное подтверждение допустимо."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "array"
+              minItems: 1
+              maxItems: 100
+              items:
+                type: "string"
+                format: "uuid"
+            example:
+              - "97ecaa70-971b-4bbf-953f-55f0a6623c50"
+              - "36e2acbb-7e14-4a62-aff5-679c9bdd73c1"
+      responses:
+        "204":
+          description: "Получение подтверждено"
+        "400":
+          description: "Некорректный JSON, UUID или количество элементов"
+        "401":
+          description: "Отсутствует или неверен служебный токен"
+      security:
+        - serviceBearer: []
+      servers:
+        - url: "http://localhost:8081"
+          description: "Локальный tracking"
+  /p/{code}:
+    get:
+      tags:
+        - "Трекинг"
+      summary: "Пиксель"
+      operationId: "trackingPixel"
+      x-implementation-status: "implemented"
+      description: "OPEN для известного кода; неизвестный код — та же картинка без события. Не доказывает чтение человеком"
+      responses:
+        "200":
+          description: "Прозрачный GIF 1×1"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+          content:
+            image/gif:
+              schema:
+                type: "string"
+                format: "binary"
+        "500":
+          description: "Ошибка сервера; формат не гарантирован"
+      parameters:
+        - name: "code"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            minLength: 22
+            maxLength: 128
+            pattern: "^[A-Za-z0-9_-]+$"
+          description: ""
+      security: []
+      servers:
+        - url: "https://tracking.example.org"
+          description: "Пример публичного домена; заменить адресом стенда"
+  /c/{code}:
+    get:
+      tags:
+        - "Трекинг"
+      summary: "Переход"
+      operationId: "trackingClick"
+      x-implementation-status: "implemented"
+      description: "Совместимый адрес существующих трекинговых ссылок. Новые письма используют /r/{code}."
+      responses:
+        "302":
+          description: "Перенаправление"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+            Location:
+              required: true
+              schema:
+                type: "string"
+                format: "uri"
+        "404":
+          description: "Нет подходящей регистрации; тело не определено"
+        "500":
+          description: "Ошибка сервера; формат не гарантирован"
+      parameters:
+        - name: "code"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            minLength: 22
+            maxLength: 128
+            pattern: "^[A-Za-z0-9_-]+$"
+          description: ""
+      security: []
+      servers:
+        - url: "https://tracking.example.org"
+          description: "Пример публичного домена; заменить адресом стенда"
+  /api/v1/projects/{projectId}/recipient-filter-options:
+    get:
+      tags:
+        - "Справочники"
+      summary: "Города для фильтра"
+      operationId: "recipientFilterOptions"
+      x-implementation-status: "implemented"
+      description: "Список городов доступных сотрудников. В фильтр city передаётся value, для отображения используется label. Пустые названия исключаются. Регистр и пробелы по краям при сравнении не учитываются."
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FilterOptionPage"
+              example:
+                items:
+                  - value: "Москва"
+                    label: "Москва"
+                  - value: "Санкт-Петербург"
+                    label: "Санкт-Петербург"
+                page: 0
+                size: 20
+                totalElements: 2
+        "400":
+          description: "Неверный запрос: VALIDATION_ERROR / INVALID_PARAMETER / INVALID_REQUEST_BODY / INVALID_PAGINATION либо специальный код метода"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "UNAUTHORIZED; для login — INVALID_CREDENTIALS"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: "PROJECT_ACCESS_DENIED либо специальный код метода"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "Объект не найден: PROJECT_NOT_FOUND / CAMPAIGN_NOT_FOUND / SENDER_NOT_FOUND / TEMPLATE_NOT_FOUND / DISPATCH_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "Непредвиденная ошибка; инфраструктура может вернуть иной формат"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: "RECIPIENT_SOURCE_UNAVAILABLE"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+          description: ""
+        - name: "q"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            maxLength: 100
+          description: "По части города без регистра"
+        - name: "page"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+            minimum: 0
+            default: 0
+          description: ""
+        - name: "size"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+            minimum: 1
+            maximum: 100
+            default: 20
+          description: ""
+  /api/v1/campaigns/{campaignId}/recipient-previews/{previewId}/items:
+    get:
+      tags:
+        - "Адресаты"
+      summary: "Полный результат расчёта"
+      operationId: "getPreviewItems"
+      x-implementation-status: "implemented"
+      description: "Список принятых или отклонённых адресатов из одного снимка. Просмотр доступен создателю с доступом к проекту. Сначала идут сотрудники по возрастанию employeeId, затем почтовые группы с employeeId=null. Поле totalElements относится к выбранному kind. Неизвестный или чужой снимок возвращает 404, истёкший — 410. Если права доступа изменились, сервер возвращает 409 RECIPIENT_PREVIEW_STALE."
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PreviewItemsPage"
+              examples:
+                rejected:
+                  value:
+                    previewId: "13cf45af-5078-423e-87ac-50a41e73ac21"
+                    campaignId: 10
+                    kind: "rejected"
+                    items:
+                      - employeeId: 43
+                        recipientType: "EMPLOYEE"
+                        code: "EMPLOYEE_DISMISSED"
+                        message: "Сотрудник уволен"
+                    page: 0
+                    size: 20
+                    totalElements: 1
+                accepted:
+                  value:
+                    previewId: "13cf45af-5078-423e-87ac-50a41e73ac21"
+                    campaignId: 10
+                    kind: "accepted"
+                    items:
+                      - employeeId: 42
+                        recipientType: "EMPLOYEE"
+                        fullName: "Иванов Иван Иванович"
+                        email: "ivanov@example.test"
+                    page: 0
+                    size: 20
+                    totalElements: 1
+        "400":
+          description: "Неверный запрос: VALIDATION_ERROR / INVALID_PARAMETER / INVALID_REQUEST_BODY / INVALID_PAGINATION либо специальный код метода"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "UNAUTHORIZED; для login — INVALID_CREDENTIALS"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: "PROJECT_ACCESS_DENIED либо специальный код метода"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "CAMPAIGN_NOT_FOUND / RECIPIENT_PREVIEW_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: "RECIPIENT_PREVIEW_STALE"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "410":
+          description: "RECIPIENT_PREVIEW_EXPIRED: результат своего расчёта истёк; выполнить preview заново"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "Непредвиденная ошибка; инфраструктура может вернуть иной формат"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+      parameters:
+        - name: "campaignId"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+          description: ""
+        - name: "previewId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+          description: ""
+        - name: "kind"
+          in: "query"
+          required: true
+          schema:
+            type: "string"
+            enum:
+              - "accepted"
+              - "rejected"
+          description: "Тип записей"
+        - name: "page"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+            minimum: 0
+            default: 0
+          description: ""
+        - name: "size"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+            minimum: 1
+            maximum: 100
+            default: 20
+          description: ""
+  /api/v1/campaigns/{campaignId}/test-messages/{testMessageId}:
+    get:
+      tags:
+        - "Тестовое письмо"
+      summary: "Результат теста"
+      operationId: "getTestMessage"
+      x-implementation-status: "implemented"
+      description: "Результат доступен создателю теста с доступом к проекту. Для чужого или неизвестного задания возвращается 404 TEST_MESSAGE_NOT_FOUND. SENT означает, что SMTP принял письмо. При UNKNOWN исход неизвестен, поэтому автоматически повторять отправку нельзя. Если tracking.enabled=false, поля opened и clicked равны false, даты трекинга равны null. При включённом трекинге OPEN или CLICK учитывается как открытие. События могут поступить после отправки."
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TestMessageResult"
+              example:
+                testMessageId: "3ab341cb-f682-4a10-a2b8-3dab0ca7aa41"
+                campaignId: 10
+                status: "SENT"
+                errorCode: null
+                acceptedAt: "2026-11-18T12:00:00Z"
+                finishedAt: "2026-11-18T12:00:02Z"
+                tracking:
+                  enabled: true
+                  opened: true
+                  clicked: false
+                  firstOpenedAt: "2026-11-18T12:00:20Z"
+                  firstClickedAt: null
+                  lastSyncedAt: "2026-11-18T12:00:25Z"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+        "400":
+          description: "Неверный запрос: VALIDATION_ERROR / INVALID_PARAMETER / INVALID_REQUEST_BODY / INVALID_PAGINATION либо специальный код метода"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "UNAUTHORIZED; для login — INVALID_CREDENTIALS"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: "PROJECT_ACCESS_DENIED либо специальный код метода"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "CAMPAIGN_NOT_FOUND / TEST_MESSAGE_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "Непредвиденная ошибка; инфраструктура может вернуть иной формат"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+      parameters:
+        - name: "campaignId"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+          description: ""
+        - name: "testMessageId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+          description: ""
+  /api/v1/campaigns/{campaignId}/schedule:
+    post:
+      tags:
+        - "Отправка"
+      summary: "Запланировать рассылку"
+      operationId: "scheduleCampaign"
+      x-implementation-status: "implemented"
+      description: "Для разовой отправки задайте scheduledAt в будущем. Режимы ACTIVITY и RECIPIENT_TZ доступны для индивидуальной отправки сотрудникам. ACTIVITY учитывает историю первых открытий. При отсутствии истории письмо готово к отправке с начала кампании в выбранную дату. Если типичное время вышло за границы доступного интервала, используется standardTime, а если и оно прошло, письмо готово к отправке при старте кампании. RECIPIENT_TZ использует localTime в часовом поясе каждого сотрудника."
+      parameters:
+        - name: "campaignId"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+          description: ""
+        - name: "Idempotency-Key"
+          in: "header"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "UUID одного намерения пользователя"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScheduleRequest"
+            examples:
+              fixed:
+                value:
+                  scheduledAt: "2027-01-15T15:00:00+03:00"
+              activity:
+                value:
+                  mode: "ACTIVITY"
+                  sendDate: "2027-01-15"
+                  timeZone: "Europe/Moscow"
+                  standardTime: "15:00"
+              recipientTimeZone:
+                value:
+                  mode: "RECIPIENT_TZ"
+                  sendDate: "2027-01-15"
+                  localTime: "12:00"
+      responses:
+        "202":
+          description: "Запуск запланирован или принят ранее"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DispatchAccepted"
+              example:
+                dispatchId: "e4af5740-ce39-4cff-b854-1a2f06105e5b"
+                campaignId: 10
+                status: "SCHEDULED"
+                recipientCount: 2
+                scheduledAt: "2027-01-15T12:00:00Z"
+        "400":
+          description: "Проверьте время, часовой пояс, режим отправки и данные письма. Возможны INVALID_SCHEDULED_AT, INVALID_TIME_ZONE, UNSUPPORTED_SCHEDULE_MODE, UNSUPPORTED_SEND_MODE и MAIL_GROUP_PERSONALIZATION_UNSUPPORTED."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "Требуется вход"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: "Недостаточно прав или нет доступа к проекту / MAIL_GROUPS_NOT_ALLOWED для непустого mailGroupEmails в ограниченном проекте"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "Кампания, проект или другой объект не найден"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: "CAMPAIGN_NOT_EDITABLE или IDEMPOTENCY_CONFLICT"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /api/v1/campaigns/{campaignId}/cancel:
+    post:
+      tags:
+        - "Отправка"
+      summary: "Отменить рассылку"
+      operationId: "cancelCampaign"
+      x-implementation-status: "implemented"
+      description: "Участник проекта отменяет запланированные и ожидающие задания. Активные задания могут завершиться. Отправленные письма сохраняются в статистике. Повтор отмены возвращает актуальное состояние."
+      parameters:
+        - name: "campaignId"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+          description: ""
+      responses:
+        "200":
+          description: "Текущее состояние запуска после отмены"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Dispatch"
+              example:
+                dispatchId: "e4af5740-ce39-4cff-b854-1a2f06105e5b"
+                campaignId: 10
+                status: "CANCELLING"
+                total: 3
+                queued: 0
+                sending: 1
+                sent: 1
+                failed: 0
+                unknown: 0
+                cancelled: 1
+        "401":
+          description: "Требуется вход"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: "Недостаточно прав или нет доступа к проекту"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "Кампания, проект или другой объект не найден"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: "CAMPAIGN_NOT_CANCELLABLE для черновика или завершённого запуска без запроса отмены"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /api/v1/campaigns/{campaignId}/reminders:
+    post:
+      tags:
+        - "Кампании"
+      summary: "Создать напоминание"
+      operationId: "createCampaignReminder"
+      x-implementation-status: "implemented"
+      description: "Создаёт напоминание со своей темой, текстом и временем. По умолчанию ALL использует аудиторию основной кампании. После запуска индивидуальной рассылки можно выбрать NOT_OPENED. Перед отправкой сервер пропускает сотрудника, если по исходному письму уже зарегистрировано открытие или переход."
+      parameters:
+        - name: "campaignId"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+          description: ""
+        - name: "Idempotency-Key"
+          in: "header"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "UUID одного намерения пользователя"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReminderCreateRequest"
+            example:
+              name: "Напоминание о встрече"
+              subject: "До встречи остался день"
+              htmlBody: "<p>Встречаемся завтра в 15:00.</p>"
+              scheduledAt: "2027-01-18T12:00:00+03:00"
+      responses:
+        "201":
+          description: "Напоминание запланировано или создано ранее"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reminder"
+              example:
+                campaignId: 11
+                parentCampaignId: 10
+                dispatchId: "e4af5740-ce39-4cff-b854-1a2f06105e5b"
+                name: "Напоминание о встрече"
+                subject: "До встречи остался день"
+                status: "SCHEDULED"
+                scheduledAt: "2027-01-18T09:00:00Z"
+        "400":
+          description: "Некорректное время, содержимое или выбор адресатов. Для несовместимого условия аудитории возвращается REMINDER_AUDIENCE_UNSUPPORTED."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "Требуется вход"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: "Недостаточно прав или нет доступа к проекту"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "Кампания, проект или другой объект не найден"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: "IDEMPOTENCY_CONFLICT"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    get:
+      tags:
+        - "Кампании"
+      summary: "Получить напоминания кампании"
+      operationId: "listCampaignReminders"
+      x-implementation-status: "implemented"
+      description: "Список дочерних кампаний по ID основной кампании. При отсутствии напоминаний возвращается пустой массив."
+      parameters:
+        - name: "campaignId"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+          description: ""
+      responses:
+        "200":
+          description: "Напоминания по времени запуска и ID"
+          content:
+            application/json:
+              schema:
+                type: "array"
+                items:
+                  $ref: "#/components/schemas/Reminder"
+              example:
+                - campaignId: 11
+                  parentCampaignId: 10
+                  dispatchId: "e4af5740-ce39-4cff-b854-1a2f06105e5b"
+                  name: "Напоминание о встрече"
+                  subject: "До встречи остался день"
+                  status: "SCHEDULED"
+                  scheduledAt: "2027-01-18T09:00:00Z"
+        "401":
+          description: "Требуется вход"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: "Недостаточно прав или нет доступа к проекту"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "Кампания, проект или другой объект не найден"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /api/v1/campaigns/{campaignId}/series/cancel:
+    post:
+      tags:
+        - "Отправка"
+      summary: "Отменить серию рассылок"
+      operationId: "cancelCampaignSeries"
+      x-implementation-status: "implemented"
+      description: "Принимает ID основной кампании. Отменяет будущие запуски и ожидающие задания активных запусков серии. Сохраняет завершённые запуски и метрики. Если изменять нечего, affectedDispatches пуст."
+      parameters:
+        - name: "campaignId"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+          description: ""
+      responses:
+        "200":
+          description: "Изменённые запуски серии"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SeriesCancellation"
+              example:
+                parentCampaignId: 10
+                affectedDispatches:
+                  - dispatchId: "e4af5740-ce39-4cff-b854-1a2f06105e5b"
+                    campaignId: 11
+                    status: "CANCELLED"
+                    total: 2
+                    queued: 0
+                    sending: 0
+                    sent: 0
+                    failed: 0
+                    unknown: 0
+                    cancelled: 2
+        "401":
+          description: "Требуется вход"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: "Недостаточно прав или нет доступа к проекту"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "Кампания, проект или другой объект не найден"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /api/v1/projects/{projectId}/groups/{groupId}:
+    delete:
+      tags:
+        - "Справочники"
+      summary: "Удалить группу Отклика"
+      operationId: "deleteRecipientGroup"
+      x-implementation-status: "implemented"
+      description: "Скрывает группу из справочника. Снимки существующих запусков сохраняются. Черновики со ссылкой на удалённую группу требуют обновления выбора."
+      parameters:
+        - name: "projectId"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+          description: ""
+        - name: "groupId"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+          description: ""
+      responses:
+        "204":
+          description: "Операция выполнена"
+        "401":
+          description: "Требуется вход"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: "Недостаточно прав или нет доступа к проекту"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "Кампания, проект или другой объект не найден"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /api/v1/projects/{projectId}/reports/campaigns:
+    get:
+      tags:
+        - "Статистика"
+      summary: "Получить отчёт по рассылкам проекта"
+      operationId: "listProjectCampaignReport"
+      x-implementation-status: "implemented"
+      description: "Период [from, to) фильтрует кампании по reportAt. Счётчики учитывают всю историю выбранных кампаний. Для полностью неуспешной кампании reportAt — время первого взятия письма в обработку. Частичная отмена сохраняет метрики уже отправленных писем."
+      parameters:
+        - name: "projectId"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+          description: ""
+        - name: "campaignId"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+          description: "Ограничить отчёт одной кампанией проекта."
+        - name: "from"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            format: "date-time"
+          description: "Начало периода по reportAt включительно. Передаётся вместе с to."
+        - name: "to"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            format: "date-time"
+          description: "Конец периода по reportAt исключительно. Передаётся вместе с from."
+        - name: "page"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+            minimum: 0
+            default: 0
+          description: ""
+        - name: "size"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+            minimum: 1
+            maximum: 100
+            default: 20
+          description: ""
+      responses:
+        "200":
+          description: "Страница отчёта"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectCampaignReportPage"
+              example:
+                items:
+                  - campaignId: 10
+                    name: "Приглашение"
+                    status: "FAILED"
+                    firstSentAt: null
+                    reportAt: "2027-01-15T12:00:03Z"
+                    sentMessages: 0
+                    failedMessages: 2
+                    cancelledMessages: 0
+                    uniqueOpenedMessages: 0
+                    uniqueClickedMessages: 0
+                page: 0
+                size: 20
+                totalElements: 1
+        "400":
+          description: "Некорректный диапазон периода или пагинация"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "Требуется вход"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: "Недостаточно прав или нет доступа к проекту"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "Кампания, проект или другой объект не найден"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /api/v1/projects/{projectId}/reports/campaigns/export:
+    get:
+      tags:
+        - "Статистика"
+      summary: "Выгрузить отчёт XLSX"
+      operationId: "exportProjectCampaignReport"
+      x-implementation-status: "implemented"
+      description: "Период [from, to) фильтрует кампании по reportAt. Счётчики учитывают всю историю выбранных кампаний. Для полностью неуспешной кампании reportAt — время первого взятия письма в обработку. Частичная отмена сохраняет метрики уже отправленных писем. Пагинация не применяется."
+      parameters:
+        - name: "projectId"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+          description: ""
+        - name: "campaignId"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+          description: "Ограничить отчёт одной кампанией проекта."
+        - name: "from"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            format: "date-time"
+          description: "Начало периода по reportAt включительно. Передаётся вместе с to."
+        - name: "to"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            format: "date-time"
+          description: "Конец периода по reportAt исключительно. Передаётся вместе с from."
+      responses:
+        "200":
+          description: "Все строки отчёта за период"
+          headers:
+            Content-Disposition:
+              schema:
+                type: "string"
+              example: "attachment; filename=\"campaigns-report.xlsx\""
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: "string"
+                format: "binary"
+        "400":
+          description: "Некорректный диапазон периода"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "Требуется вход"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: "Недостаточно прав или нет доступа к проекту"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "Кампания, проект или другой объект не найден"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /r/{code}:
+    get:
+      tags:
+        - "Трекинг"
+      summary: "Переход"
+      operationId: "trackingClickRedirect"
+      x-implementation-status: "implemented"
+      description: "Канонический адрес трекинговой ссылки в новых письмах. Регистрирует клик и перенаправляет на исходный адрес."
+      responses:
+        "302":
+          description: "Перенаправление"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+            Location:
+              required: true
+              schema:
+                type: "string"
+                format: "uri"
+        "404":
+          description: "Нет подходящей регистрации; тело не определено"
+        "500":
+          description: "Ошибка сервера; формат не гарантирован"
+      parameters:
+        - name: "code"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            minLength: 22
+            maxLength: 128
+            pattern: "^[A-Za-z0-9_-]+$"
+          description: ""
+      security: []
+      servers:
+        - url: "https://tracking.example.org"
+          description: "Пример публичного домена; заменить адресом стенда"
+  /api/v1/campaigns/{campaignId}/dispatch-preview:
+    post:
+      tags:
+        - "Кампании"
+      summary: "Проверить очередь и время отправки"
+      description: "Рассчитывает число адресатов, приоритет и ближайшее время отправки без создания заданий. До 100 адресатов включительно приоритет HIGH, свыше 100 — LOW. Предупреждения сообщают о занятой очереди или совпадении времени запуска. Поле estimatedFinishAt возвращается со значением null."
+      operationId: "previewCampaignDispatch"
+      x-implementation-status: "implemented"
+      parameters:
+        - name: "campaignId"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DispatchPreviewRequest"
+            example:
+              scheduledAt: "2027-01-15T15:00:00+03:00"
+      responses:
+        "200":
+          description: "Расчёт и предупреждения"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DispatchPreview"
+              example:
+                recipientCount: 99
+                priority: "HIGH"
+                plannedStartAt: "2027-01-15T12:00:00Z"
+                estimatedFinishAt: null
+                warnings:
+                  - code: "SCHEDULE_OVERLAP"
+                    message: "На это время уже запланирована рассылка. Отправка может занять больше времени."
+        "400":
+          description: "Некорректное время, режим или выбор адресатов"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "Требуется вход"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: "PROJECT_ACCESS_DENIED / MAIL_GROUPS_NOT_ALLOWED"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "Кампания не найдена"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: "CAMPAIGN_NOT_EDITABLE"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /api/v1/campaigns/{campaignId}/statistics/opening-dynamics:
+    get:
+      tags:
+        - "Кампании"
+      summary: "Получить динамику открытий"
+      description: "Количество писем, по которым зарегистрировано первое открытие или переход за первые 15, 30 и 60 минут после первого приёма письма по SMTP. Итог накопительный. Если SMTP ещё не принял ни одного письма, startedAt равен null, а points содержит пустой массив."
+      operationId: "getCampaignOpeningDynamics"
+      x-implementation-status: "implemented"
+      parameters:
+        - name: "campaignId"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+      responses:
+        "200":
+          description: "Динамика открытий кампании"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpeningDynamics"
+              example:
+                campaignId: 10
+                startedAt: "2027-01-15T10:00:00Z"
+                asOf: "2027-01-15T11:20:00Z"
+                sentMessages: 100
+                uniqueOpenedMessages: 55
+                points:
+                  - minutes: 15
+                    uniqueOpenedMessages: 24
+                    isComplete: true
+                  - minutes: 30
+                    uniqueOpenedMessages: 39
+                    isComplete: true
+                  - minutes: 60
+                    uniqueOpenedMessages: 51
+                    isComplete: true
+        "401":
+          description: "Требуется вход"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: "Нет доступа к проекту"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "Кампания не найдена"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+components:
+  securitySchemes:
+    userBearer:
+      type: "http"
+      scheme: "bearer"
+      description: "Непрозрачный пользовательский токен из login"
+    serviceBearer:
+      type: "http"
+      scheme: "bearer"
+      description: "Отдельный секрет внутреннего сервиса для интеграции с трекингом; не выдаётся фронтенду"
+  schemas:
+    ApiError:
+      type: "object"
+      properties:
+        code:
+          type: "string"
+        message:
+          type: "string"
+      required:
+        - "code"
+        - "message"
+    User:
+      type: "object"
+      properties:
+        id:
+          type: "integer"
+          format: "int64"
+        login:
+          type: "string"
+        role:
+          type: "string"
+          enum:
+            - "ADMIN"
+            - "MANAGER"
+      required:
+        - "id"
+        - "login"
+        - "role"
+      example:
+        id: 5
+        login: "manager_ivanov"
+        role: "MANAGER"
+    LoginRequest:
+      type: "object"
+      properties:
+        login:
+          type: "string"
+          minLength: 1
+          maxLength: 100
+          pattern: "\\S"
+        password:
+          type: "string"
+          minLength: 1
+          pattern: "\\S"
+          format: "password"
+          writeOnly: true
+      required:
+        - "login"
+        - "password"
+      example:
+        login: "manager_ivanov"
+        password: "example-password"
+    LoginResponse:
+      type: "object"
+      properties:
+        accessToken:
+          type: "string"
+          description: "Непрозрачный случайный токен, не JWT"
+        tokenType:
+          type: "string"
+          enum:
+            - "Bearer"
+        expiresIn:
+          type: "integer"
+          format: "int64"
+          example: 3600
+        user:
+          $ref: "#/components/schemas/User"
+      required:
+        - "accessToken"
+        - "tokenType"
+        - "expiresIn"
+        - "user"
+    ProjectRequest:
+      type: "object"
+      properties:
+        name:
+          type: "string"
+          minLength: 1
+          maxLength: 255
+          pattern: "\\S"
+        description:
+          type: "string"
+          nullable: true
+        recipientRestrictions:
+          allOf:
+            - $ref: "#/components/schemas/ProjectRecipientRestrictions"
+          description: "Администратор задаёт ограничения при создании проекта. Если поле отсутствует, создаётся обычный проект."
+      required:
+        - "name"
+      example:
+        name: "HR-рассылки"
+        description: "Новости"
+    Project:
+      type: "object"
+      properties:
+        id:
+          type: "integer"
+          format: "int64"
+        name:
+          type: "string"
+        description:
+          type: "string"
+          nullable: true
+      required:
+        - "id"
+        - "name"
+        - "description"
+      example:
+        id: 1
+        name: "HR-рассылки"
+        description: "Новости"
+    CampaignRequest:
+      type: "object"
+      properties:
+        name:
+          type: "string"
+          minLength: 1
+          maxLength: 255
+          pattern: "\\S"
+        subject:
+          type: "string"
+          maxLength: 255
+          nullable: true
+        htmlBody:
+          type: "string"
+          nullable: true
+        editorState:
+          description: "Произвольное JSON-значение, включая null. Не строка с сериализованным JSON"
+        sendMode:
+          type: "string"
+          enum:
+            - "COMMON"
+            - "INDIVIDUAL"
+          nullable: true
+          description: "Пропуск или null означает COMMON"
+        senderId:
+          type: "integer"
+          format: "int64"
+          nullable: true
+      required:
+        - "name"
+    Campaign:
+      type: "object"
+      properties:
+        id:
+          type: "integer"
+          format: "int64"
+        projectId:
+          type: "integer"
+          format: "int64"
+        name:
+          type: "string"
+          minLength: 1
+          maxLength: 255
+          pattern: "\\S"
+        subject:
+          type: "string"
+          maxLength: 255
+          nullable: true
+        htmlBody:
+          type: "string"
+          nullable: true
+        editorState:
+          description: "Произвольное JSON-значение, включая null. Не строка с сериализованным JSON"
+        sendMode:
+          type: "string"
+          enum:
+            - "COMMON"
+            - "INDIVIDUAL"
+        senderId:
+          type: "integer"
+          format: "int64"
+          nullable: true
+        status:
+          type: "string"
+          description: "Состояние кампании. Детальные счётчики запуска доступны через /dispatches/{dispatchId}"
+        createdAt:
+          type: "string"
+          format: "date-time"
+        updatedAt:
+          type: "string"
+          format: "date-time"
+      required:
+        - "id"
+        - "projectId"
+        - "name"
+        - "subject"
+        - "htmlBody"
+        - "editorState"
+        - "sendMode"
+        - "senderId"
+        - "status"
+        - "createdAt"
+        - "updatedAt"
+    Sender:
+      type: "object"
+      properties:
+        id:
+          type: "integer"
+          format: "int64"
+        email:
+          type: "string"
+          format: "email"
+        displayName:
+          type: "string"
+          nullable: true
+      required:
+        - "id"
+        - "email"
+        - "displayName"
+    TestSendRequest:
+      type: "object"
+      properties:
+        to:
+          type: "string"
+          format: "email"
+          maxLength: 255
+          minLength: 1
+        previewEmployeeId:
+          type: "integer"
+          format: "int64"
+          minimum: 1
+          nullable: true
+          description: "Только employeeId текущего аккаунта; иной ID запрещён для всех ролей"
+        trackingEnabled:
+          type: "boolean"
+          default: false
+          description: "При true в тестовое письмо добавляются пиксель и отслеживаемые ссылки. События теста доступны отдельно от статистики кампании."
+      required:
+        - "to"
+    TestSendResponse:
+      type: "object"
+      properties:
+        testMessageId:
+          type: "string"
+          format: "uuid"
+        status:
+          type: "string"
+          enum:
+            - "QUEUED"
+      required:
+        - "testMessageId"
+        - "status"
+    ProjectPage:
+      type: "object"
+      properties:
+        items:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/Project"
+        page:
+          type: "integer"
+          minimum: 0
+        size:
+          type: "integer"
+          minimum: 1
+          maximum: 100
+        totalElements:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+      required:
+        - "items"
+        - "page"
+        - "size"
+        - "totalElements"
+    CampaignPage:
+      type: "object"
+      properties:
+        items:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/Campaign"
+        page:
+          type: "integer"
+          minimum: 0
+        size:
+          type: "integer"
+          minimum: 1
+          maximum: 100
+        totalElements:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+      required:
+        - "items"
+        - "page"
+        - "size"
+        - "totalElements"
+    Department:
+      type: "object"
+      properties:
+        id:
+          type: "integer"
+          format: "int64"
+          minimum: 1
+        name:
+          type: "string"
+        parentId:
+          type: "integer"
+          format: "int64"
+          nullable: true
+      required:
+        - "id"
+        - "name"
+        - "parentId"
+    Group:
+      type: "object"
+      properties:
+        id:
+          type: "integer"
+          format: "int64"
+          minimum: 1
+        name:
+          type: "string"
+      required:
+        - "id"
+        - "name"
+    GroupPage:
+      type: "object"
+      properties:
+        items:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/Group"
+        page:
+          type: "integer"
+          minimum: 0
+        size:
+          type: "integer"
+          minimum: 1
+          maximum: 100
+        totalElements:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+      required:
+        - "items"
+        - "page"
+        - "size"
+        - "totalElements"
+    Employee:
+      type: "object"
+      properties:
+        id:
+          type: "integer"
+          format: "int64"
+          minimum: 1
+        fullName:
+          type: "string"
+        email:
+          type: "string"
+          format: "email"
+        departmentId:
+          type: "integer"
+          format: "int64"
+          nullable: true
+        city:
+          type: "string"
+          nullable: true
+      required:
+        - "id"
+        - "fullName"
+        - "email"
+        - "departmentId"
+        - "city"
+    EmployeePage:
+      type: "object"
+      properties:
+        items:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/Employee"
+        page:
+          type: "integer"
+          minimum: 0
+        size:
+          type: "integer"
+          minimum: 1
+          maximum: 100
+        totalElements:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+      required:
+        - "items"
+        - "page"
+        - "size"
+        - "totalElements"
+    RecipientFilters:
+      type: "object"
+      properties:
+        city:
+          type: "string"
+          nullable: true
+          maxLength: 255
+        gender:
+          type: "string"
+          enum:
+            - "M"
+            - "F"
+          description: "При отсутствии поля применяются остальные фильтры. При заданном поле сотрудники с неизвестным полом исключаются."
+    RecipientSelection:
+      type: "object"
+      properties:
+        employeeIds:
+          type: "array"
+          items:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+        departmentIds:
+          type: "array"
+          items:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+        groupIds:
+          type: "array"
+          items:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+        includeChildDepartments:
+          type: "boolean"
+        filters:
+          $ref: "#/components/schemas/RecipientFilters"
+        mailGroupEmails:
+          type: "array"
+          items:
+            type: "string"
+            format: "email"
+            maxLength: 255
+          description: "Необязательный список адресов почтовых групп. Отсутствие означает пустой список. В ограниченном проекте непустой список запрещён."
+        employeeEmails:
+          type: "array"
+          items:
+            type: "string"
+            format: "email"
+            maxLength: 255
+          description: "Отдельный источник сотрудников. Каждый адрес должен однозначно соответствовать доступному сотруднику."
+      required:
+        - "employeeIds"
+        - "departmentIds"
+        - "groupIds"
+        - "includeChildDepartments"
+        - "filters"
+      description: "Источники сотрудников объединяются по ИЛИ, затем применяются фильтры. Почтовые адреса групп добавляются отдельными получателями. Пустой выбор даёт ноль адресатов."
+    RecipientSelectionResponse:
+      type: "object"
+      properties:
+        campaignId:
+          type: "integer"
+          format: "int64"
+          minimum: 1
+        selection:
+          $ref: "#/components/schemas/RecipientSelection"
+      required:
+        - "campaignId"
+        - "selection"
+    RecipientPreviewRequest:
+      type: "object"
+      properties:
+        employeeIds:
+          type: "array"
+          items:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+        departmentIds:
+          type: "array"
+          items:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+        groupIds:
+          type: "array"
+          items:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+        includeChildDepartments:
+          type: "boolean"
+        filters:
+          $ref: "#/components/schemas/RecipientFilters"
+        sampleSize:
+          type: "integer"
+          minimum: 1
+          maximum: 100
+          default: 20
+        mailGroupEmails:
+          type: "array"
+          items:
+            type: "string"
+            format: "email"
+            maxLength: 255
+          description: "Необязательный список адресов почтовых групп. Отсутствие означает пустой список. В ограниченном проекте непустой список запрещён."
+        employeeEmails:
+          type: "array"
+          items:
+            type: "string"
+            format: "email"
+            maxLength: 255
+          description: "Отдельный источник сотрудников. Каждый адрес должен однозначно соответствовать доступному сотруднику."
+      required:
+        - "employeeIds"
+        - "departmentIds"
+        - "groupIds"
+        - "includeChildDepartments"
+        - "filters"
+    AcceptedRecipient:
+      type: "object"
+      properties:
+        employeeId:
+          type: "integer"
+          format: "int64"
+          minimum: 1
+          nullable: true
+        fullName:
+          type: "string"
+        email:
+          type: "string"
+          format: "email"
+        recipientType:
+          $ref: "#/components/schemas/RecipientKind"
+      required:
+        - "employeeId"
+        - "fullName"
+        - "email"
+        - "recipientType"
+    RejectedRecipient:
+      type: "object"
+      properties:
+        employeeId:
+          type: "integer"
+          format: "int64"
+          minimum: 1
+          nullable: true
+        code:
+          type: "string"
+          enum:
+            - "EMPLOYEE_NOT_AVAILABLE"
+            - "EMPLOYEE_DISMISSED"
+            - "EMPLOYEE_MASKED"
+            - "FILTER_MISMATCH"
+            - "EMAIL_UNAVAILABLE"
+            - "DUPLICATE_EMAIL"
+            - "EMPLOYEE_EMAIL_UNAVAILABLE"
+        message:
+          type: "string"
+        recipientType:
+          $ref: "#/components/schemas/RecipientKind"
+        email:
+          type: "string"
+          format: "email"
+          maxLength: 255
+          description: "Адрес из запроса, если сервер отклонил введённый email сотрудника или почтовой группы."
+      required:
+        - "employeeId"
+        - "code"
+        - "message"
+        - "recipientType"
+    RejectionSummary:
+      type: "object"
+      properties:
+        code:
+          type: "string"
+          enum:
+            - "EMPLOYEE_NOT_AVAILABLE"
+            - "EMPLOYEE_DISMISSED"
+            - "EMPLOYEE_MASKED"
+            - "FILTER_MISMATCH"
+            - "EMAIL_UNAVAILABLE"
+            - "DUPLICATE_EMAIL"
+        count:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+      required:
+        - "code"
+        - "count"
+    RecipientPreview:
+      type: "object"
+      properties:
+        campaignId:
+          type: "integer"
+          format: "int64"
+          minimum: 1
+        calculatedAt:
+          type: "string"
+          format: "date-time"
+        candidateCount:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+        acceptedCount:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+        rejectedCount:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+        accepted:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/AcceptedRecipient"
+        rejected:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/RejectedRecipient"
+        rejectionSummary:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/RejectionSummary"
+        acceptedTruncated:
+          type: "boolean"
+        rejectedTruncated:
+          type: "boolean"
+        previewId:
+          type: "string"
+          format: "uuid"
+        expiresAt:
+          type: "string"
+          format: "date-time"
+      required:
+        - "campaignId"
+        - "calculatedAt"
+        - "candidateCount"
+        - "acceptedCount"
+        - "rejectedCount"
+        - "accepted"
+        - "rejected"
+        - "rejectionSummary"
+        - "acceptedTruncated"
+        - "rejectedTruncated"
+        - "previewId"
+        - "expiresAt"
+    ScheduleCampaignRequest:
+      type: "object"
+      properties:
+        mode:
+          type: "string"
+          enum:
+            - "FIXED"
+          description: "Режим по умолчанию для запроса с scheduledAt."
+        scheduledAt:
+          type: "string"
+          format: "date-time"
+      required:
+        - "scheduledAt"
+      additionalProperties: false
+    ActivityScheduleRequest:
+      type: "object"
+      properties:
+        mode:
+          type: "string"
+          enum:
+            - "ACTIVITY"
+        sendDate:
+          type: "string"
+          format: "date"
+        timeZone:
+          type: "string"
+          example: "Europe/Moscow"
+        standardTime:
+          type: "string"
+          pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+          example: "12:00"
+      required:
+        - "mode"
+        - "sendDate"
+        - "timeZone"
+        - "standardTime"
+      additionalProperties: false
+      description: "Медианное местное время зарегистрированных открытий сотрудника. Без истории письмо готово к отправке на старте кампании в выбранную дату."
+    ReminderCreateRequest:
+      type: "object"
+      properties:
+        name:
+          type: "string"
+          minLength: 1
+          maxLength: 255
+        subject:
+          type: "string"
+          minLength: 1
+          maxLength: 255
+        htmlBody:
+          type: "string"
+          minLength: 1
+        scheduledAt:
+          type: "string"
+          format: "date-time"
+        audience:
+          type: "string"
+          enum:
+            - "ALL"
+            - "NOT_OPENED"
+          description: "ALL по умолчанию. NOT_OPENED доступен для индивидуальных писем. Аудитория проверяется при наступлении срока напоминания."
+      required:
+        - "name"
+        - "subject"
+        - "htmlBody"
+        - "scheduledAt"
+    Reminder:
+      type: "object"
+      properties:
+        campaignId:
+          type: "integer"
+          format: "int64"
+          minimum: 1
+        parentCampaignId:
+          type: "integer"
+          format: "int64"
+          minimum: 1
+        dispatchId:
+          type: "string"
+          format: "uuid"
+        name:
+          type: "string"
+          minLength: 1
+          maxLength: 255
+        subject:
+          type: "string"
+          minLength: 1
+          maxLength: 255
+        status:
+          type: "string"
+          enum:
+            - "SCHEDULED"
+            - "QUEUED"
+            - "SENDING"
+            - "COMPLETED"
+            - "CANCELLING"
+            - "CANCELLED"
+            - "PARTIALLY_CANCELLED"
+        scheduledAt:
+          type: "string"
+          format: "date-time"
+        audience:
+          type: "string"
+          enum:
+            - "ALL"
+            - "NOT_OPENED"
+          description: "ALL по умолчанию. NOT_OPENED доступен для индивидуальных писем. Аудитория проверяется при наступлении срока напоминания."
+      required:
+        - "campaignId"
+        - "parentCampaignId"
+        - "dispatchId"
+        - "name"
+        - "subject"
+        - "status"
+        - "scheduledAt"
+    SeriesCancellation:
+      type: "object"
+      properties:
+        parentCampaignId:
+          type: "integer"
+          format: "int64"
+          minimum: 1
+        affectedDispatches:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/Dispatch"
+      required:
+        - "parentCampaignId"
+        - "affectedDispatches"
+    RecipientGroupCreateRequest:
+      type: "object"
+      properties:
+        name:
+          type: "string"
+          minLength: 1
+          maxLength: 255
+        employeeIds:
+          type: "array"
+          items:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+        groupIds:
+          type: "array"
+          items:
+            type: "integer"
+            format: "int64"
+            minimum: 1
+      required:
+        - "name"
+        - "employeeIds"
+        - "groupIds"
+    ProjectUpdateRequest:
+      type: "object"
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        name:
+          type: "string"
+          minLength: 1
+          maxLength: 255
+        description:
+          type: "string"
+          nullable: true
+    ProjectCampaignReportRow:
+      type: "object"
+      properties:
+        campaignId:
+          type: "integer"
+          format: "int64"
+          minimum: 1
+        name:
+          type: "string"
+          minLength: 1
+          maxLength: 255
+        status:
+          type: "string"
+          enum:
+            - "SCHEDULED"
+            - "QUEUED"
+            - "SENDING"
+            - "COMPLETED"
+            - "CANCELLING"
+            - "CANCELLED"
+            - "PARTIALLY_CANCELLED"
+            - "FAILED"
+        firstSentAt:
+          type: "string"
+          format: "date-time"
+          nullable: true
+        sentMessages:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+        cancelledMessages:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+        uniqueOpenedMessages:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+        uniqueClickedMessages:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+        reportAt:
+          type: "string"
+          format: "date-time"
+          description: "Первый приём письма SMTP. Если все задания завершились ошибкой, первое взятие письма в обработку."
+        failedMessages:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+      required:
+        - "campaignId"
+        - "name"
+        - "status"
+        - "firstSentAt"
+        - "sentMessages"
+        - "cancelledMessages"
+        - "uniqueOpenedMessages"
+        - "uniqueClickedMessages"
+        - "reportAt"
+        - "failedMessages"
+    ProjectCampaignReportPage:
+      type: "object"
+      properties:
+        items:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/ProjectCampaignReportRow"
+        page:
+          type: "integer"
+          minimum: 0
+          default: 0
+        size:
+          type: "integer"
+          minimum: 1
+          maximum: 100
+          default: 20
+        totalElements:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+      required:
+        - "items"
+        - "page"
+        - "size"
+        - "totalElements"
+    DispatchAccepted:
+      type: "object"
+      properties:
+        dispatchId:
+          type: "string"
+          format: "uuid"
+        campaignId:
+          type: "integer"
+          format: "int64"
+          minimum: 1
+        status:
+          type: "string"
+          enum:
+            - "QUEUED"
+            - "SCHEDULED"
+        recipientCount:
+          type: "integer"
+          format: "int64"
+          minimum: 1
+        scheduledAt:
+          type: "string"
+          format: "date-time"
+        scheduleMode:
+          type: "string"
+          enum:
+            - "ACTIVITY"
+            - "RECIPIENT_TZ"
+          description: "Поле присутствует при индивидуальном планировании. В этом случае scheduledAt означает ближайшее время готовности задания."
+      required:
+        - "dispatchId"
+        - "campaignId"
+        - "status"
+        - "recipientCount"
+    Dispatch:
+      type: "object"
+      properties:
+        dispatchId:
+          type: "string"
+          format: "uuid"
+        campaignId:
+          type: "integer"
+          format: "int64"
+          minimum: 1
+        status:
+          type: "string"
+          enum:
+            - "SCHEDULED"
+            - "QUEUED"
+            - "SENDING"
+            - "COMPLETED"
+            - "CANCELLING"
+            - "CANCELLED"
+            - "PARTIALLY_CANCELLED"
+        total:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+        scheduledAt:
+          type: "string"
+          format: "date-time"
+        scheduled:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+        queued:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+        sending:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+        sent:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+        failed:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+        unknown:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+        cancelled:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+        scheduleMode:
+          type: "string"
+          enum:
+            - "ACTIVITY"
+            - "RECIPIENT_TZ"
+          description: "Поле присутствует при индивидуальном планировании. В этом случае scheduledAt означает ближайшее время готовности задания."
+        skipped:
+          type: "integer"
+          format: "int32"
+          minimum: 0
+          description: "Число пропущенных заданий условного напоминания. Если таких заданий нет, поле опускается."
+      required:
+        - "dispatchId"
+        - "campaignId"
+        - "status"
+        - "total"
+        - "queued"
+        - "sending"
+        - "sent"
+        - "failed"
+        - "unknown"
+        - "cancelled"
+    Statistics:
+      type: "object"
+      properties:
+        campaignId:
+          type: "integer"
+          format: "int64"
+          minimum: 1
+        sentMessages:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+        uniqueOpenedMessages:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+        uniqueClickedMessages:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+        lastSyncedAt:
+          type: "string"
+          format: "date-time"
+          nullable: true
+      required:
+        - "campaignId"
+        - "sentMessages"
+        - "uniqueOpenedMessages"
+        - "uniqueClickedMessages"
+        - "lastSyncedAt"
+    TemplateCreate:
+      type: "object"
+      properties:
+        name:
+          type: "string"
+          minLength: 1
+          maxLength: 255
+          pattern: "\\S"
+        htmlBody:
+          type: "string"
+        editorState:
+          description: "Произвольное JSON-значение, включая null. Не строка с сериализованным JSON"
+        isPublic:
+          type: "boolean"
+      required:
+        - "name"
+        - "htmlBody"
+        - "isPublic"
+    TemplateUpdate:
+      type: "object"
+      properties:
+        name:
+          type: "string"
+          minLength: 1
+          maxLength: 255
+          pattern: "\\S"
+        htmlBody:
+          type: "string"
+        editorState:
+          description: "Произвольное JSON-значение, включая null. Не строка с сериализованным JSON"
+      required:
+        - "name"
+        - "htmlBody"
+    TemplateVisibility:
+      type: "object"
+      properties:
+        isPublic:
+          type: "boolean"
+      required:
+        - "isPublic"
+    TemplateSummary:
+      type: "object"
+      properties:
+        id:
+          type: "integer"
+          format: "int64"
+          minimum: 1
+        projectId:
+          type: "integer"
+          format: "int64"
+          minimum: 1
+        name:
+          type: "string"
+        isPublic:
+          type: "boolean"
+        createdBy:
+          type: "integer"
+          format: "int64"
+          minimum: 1
+        createdAt:
+          type: "string"
+          format: "date-time"
+        updatedAt:
+          type: "string"
+          format: "date-time"
+      required:
+        - "id"
+        - "projectId"
+        - "name"
+        - "isPublic"
+        - "createdBy"
+        - "createdAt"
+        - "updatedAt"
+    Template:
+      type: "object"
+      properties:
+        id:
+          type: "integer"
+          format: "int64"
+          minimum: 1
+        projectId:
+          type: "integer"
+          format: "int64"
+          minimum: 1
+        name:
+          type: "string"
+        isPublic:
+          type: "boolean"
+        createdBy:
+          type: "integer"
+          format: "int64"
+          minimum: 1
+        createdAt:
+          type: "string"
+          format: "date-time"
+        updatedAt:
+          type: "string"
+          format: "date-time"
+        htmlBody:
+          type: "string"
+        editorState:
+          description: "Произвольное JSON-значение, включая null. Не строка с сериализованным JSON"
+      required:
+        - "id"
+        - "projectId"
+        - "name"
+        - "isPublic"
+        - "createdBy"
+        - "createdAt"
+        - "updatedAt"
+        - "htmlBody"
+        - "editorState"
+    TrackingTokenCode:
+      type: "string"
+      minLength: 22
+      maxLength: 128
+      pattern: "^[A-Za-z0-9_-]+$"
+    TrackingLinkRequest:
+      type: "object"
+      properties:
+        url:
+          type: "string"
+          format: "uri"
+          description: "Абсолютный HTTP/HTTPS-адрес без данных пользователя"
+      required:
+        - "url"
+    TrackingOpenRequest:
+      type: "object"
+      properties:
+        type:
+          type: "string"
+          enum:
+            - "OPEN"
+        targetUrl:
+          type: "string"
+          nullable: true
+          enum:
+            - null
+          description: "Для OPEN используется null"
+      required:
+        - "type"
+    TrackingCode:
+      type: "object"
+      properties:
+        code:
+          $ref: "#/components/schemas/TrackingTokenCode"
+        type:
+          type: "string"
+          enum:
+            - "OPEN"
+      required:
+        - "code"
+        - "type"
+    TrackingEvent:
+      type: "object"
+      properties:
+        id:
+          type: "string"
+          format: "uuid"
+        code:
+          $ref: "#/components/schemas/TrackingTokenCode"
+        link:
+          type: "string"
+          nullable: true
+          description: "Код ссылки для CLICK. Для OPEN значение null"
+        time:
+          type: "string"
+          format: "date-time"
+          description: "Время события в UTC"
+        ip:
+          type: "string"
+          nullable: true
+          description: "IP-адрес запроса к пикселю или ссылке. Может быть недоступен или удалён по сроку хранения."
+          example: "192.0.2.10"
+      required:
+        - "id"
+        - "code"
+        - "link"
+        - "time"
+    TrackingEvents:
+      type: "array"
+      maxItems: 100
+      items:
+        $ref: "#/components/schemas/TrackingEvent"
+    FilterOption:
+      type: "object"
+      properties:
+        value:
+          type: "string"
+        label:
+          type: "string"
+      required:
+        - "value"
+        - "label"
+    FilterOptionPage:
+      type: "object"
+      properties:
+        items:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/FilterOption"
+        page:
+          type: "integer"
+          minimum: 0
+        size:
+          type: "integer"
+          minimum: 1
+          maximum: 100
+        totalElements:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+      required:
+        - "items"
+        - "page"
+        - "size"
+        - "totalElements"
+    PreviewAcceptedPage:
+      type: "object"
+      properties:
+        previewId:
+          type: "string"
+          format: "uuid"
+        campaignId:
+          type: "integer"
+          format: "int64"
+          minimum: 1
+        kind:
+          type: "string"
+          enum:
+            - "accepted"
+        items:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/AcceptedRecipient"
+        page:
+          type: "integer"
+          minimum: 0
+        size:
+          type: "integer"
+          minimum: 1
+          maximum: 100
+        totalElements:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+      required:
+        - "previewId"
+        - "campaignId"
+        - "kind"
+        - "items"
+        - "page"
+        - "size"
+        - "totalElements"
+    PreviewRejectedPage:
+      type: "object"
+      properties:
+        previewId:
+          type: "string"
+          format: "uuid"
+        campaignId:
+          type: "integer"
+          format: "int64"
+          minimum: 1
+        kind:
+          type: "string"
+          enum:
+            - "rejected"
+        items:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/RejectedRecipient"
+        page:
+          type: "integer"
+          minimum: 0
+        size:
+          type: "integer"
+          minimum: 1
+          maximum: 100
+        totalElements:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+      required:
+        - "previewId"
+        - "campaignId"
+        - "kind"
+        - "items"
+        - "page"
+        - "size"
+        - "totalElements"
+    PreviewItemsPage:
+      oneOf:
+        - $ref: "#/components/schemas/PreviewAcceptedPage"
+        - $ref: "#/components/schemas/PreviewRejectedPage"
+      discriminator:
+        propertyName: "kind"
+        mapping:
+          accepted: "#/components/schemas/PreviewAcceptedPage"
+          rejected: "#/components/schemas/PreviewRejectedPage"
+    TestTracking:
+      type: "object"
+      properties:
+        enabled:
+          type: "boolean"
+        opened:
+          type: "boolean"
+        clicked:
+          type: "boolean"
+        firstOpenedAt:
+          type: "string"
+          format: "date-time"
+          nullable: true
+        firstClickedAt:
+          type: "string"
+          format: "date-time"
+          nullable: true
+        lastSyncedAt:
+          type: "string"
+          format: "date-time"
+          nullable: true
+      required:
+        - "enabled"
+        - "opened"
+        - "clicked"
+        - "firstOpenedAt"
+        - "firstClickedAt"
+        - "lastSyncedAt"
+    TestMessageResult:
+      type: "object"
+      properties:
+        testMessageId:
+          type: "string"
+          format: "uuid"
+        campaignId:
+          type: "integer"
+          format: "int64"
+          minimum: 1
+        status:
+          type: "string"
+          enum:
+            - "QUEUED"
+            - "SENDING"
+            - "SENT"
+            - "FAILED"
+            - "UNKNOWN"
+        errorCode:
+          type: "string"
+          nullable: true
+        acceptedAt:
+          type: "string"
+          format: "date-time"
+        finishedAt:
+          type: "string"
+          format: "date-time"
+          nullable: true
+        tracking:
+          $ref: "#/components/schemas/TestTracking"
+      required:
+        - "testMessageId"
+        - "campaignId"
+        - "status"
+        - "errorCode"
+        - "acceptedAt"
+        - "finishedAt"
+        - "tracking"
+    SenderCreateRequest:
+      type: "object"
+      properties:
+        email:
+          type: "string"
+          format: "email"
+          maxLength: 255
+        displayName:
+          type: "string"
+          nullable: true
+          maxLength: 255
+      required:
+        - "email"
+    RecipientKind:
+      type: "string"
+      enum:
+        - "EMPLOYEE"
+        - "MAIL_GROUP"
+    ProjectRecipientRestrictions:
+      description: "При restricted=true список подразделений обязателен и непуст. При false список пуст. В список передаются ID разрешённых подразделений."
+      oneOf:
+        - type: "object"
+          properties:
+            restricted:
+              type: "boolean"
+              enum:
+                - true
+            departmentIds:
+              type: "array"
+              items:
+                type: "integer"
+                format: "int64"
+                minimum: 1
+              minItems: 1
+              uniqueItems: true
+          required:
+            - "restricted"
+            - "departmentIds"
+        - type: "object"
+          properties:
+            restricted:
+              type: "boolean"
+              enum:
+                - false
+            departmentIds:
+              type: "array"
+              items:
+                type: "integer"
+                format: "int64"
+                minimum: 1
+              maxItems: 0
+          required:
+            - "restricted"
+            - "departmentIds"
+    RecipientTimeZoneScheduleRequest:
+      type: "object"
+      properties:
+        mode:
+          type: "string"
+          enum:
+            - "RECIPIENT_TZ"
+        sendDate:
+          type: "string"
+          format: "date"
+        localTime:
+          type: "string"
+          pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+          example: "12:00"
+      required:
+        - "mode"
+        - "sendDate"
+        - "localTime"
+      additionalProperties: false
+      description: "Дата и время в часовом поясе каждого сотрудника. При хотя бы одном прошедшем расчётном времени запуск отклоняется."
+    ScheduleRequest:
+      oneOf:
+        - $ref: "#/components/schemas/ScheduleCampaignRequest"
+        - $ref: "#/components/schemas/ActivityScheduleRequest"
+        - $ref: "#/components/schemas/RecipientTimeZoneScheduleRequest"
+    ImmediateDispatchPreview:
+      type: "object"
+      properties:
+        mode:
+          type: "string"
+          enum:
+            - "IMMEDIATE"
+      required:
+        - "mode"
+      additionalProperties: false
+    DispatchPreviewRequest:
+      oneOf:
+        - $ref: "#/components/schemas/ImmediateDispatchPreview"
+        - $ref: "#/components/schemas/ScheduleCampaignRequest"
+        - $ref: "#/components/schemas/ActivityScheduleRequest"
+        - $ref: "#/components/schemas/RecipientTimeZoneScheduleRequest"
+    DispatchWarning:
+      type: "object"
+      properties:
+        code:
+          type: "string"
+          enum:
+            - "QUEUE_BUSY"
+            - "SCHEDULE_OVERLAP"
+        message:
+          type: "string"
+      required:
+        - "code"
+        - "message"
+    DispatchPreview:
+      type: "object"
+      properties:
+        recipientCount:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+        priority:
+          type: "string"
+          enum:
+            - "HIGH"
+            - "LOW"
+        plannedStartAt:
+          type: "string"
+          format: "date-time"
+          nullable: true
+        estimatedFinishAt:
+          type: "string"
+          format: "date-time"
+          nullable: true
+        warnings:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/DispatchWarning"
+      required:
+        - "recipientCount"
+        - "priority"
+        - "plannedStartAt"
+        - "estimatedFinishAt"
+        - "warnings"
+    OpeningDynamicsPoint:
+      type: "object"
+      properties:
+        minutes:
+          type: "integer"
+          enum:
+            - 15
+            - 30
+            - 60
+        uniqueOpenedMessages:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+        isComplete:
+          type: "boolean"
+          description: "К моменту расчёта прошли все указанные минуты. Поздно полученные события могут уточнить число."
+      required:
+        - "minutes"
+        - "uniqueOpenedMessages"
+        - "isComplete"
+    OpeningDynamics:
+      type: "object"
+      properties:
+        campaignId:
+          type: "integer"
+          format: "int64"
+          minimum: 1
+        startedAt:
+          type: "string"
+          format: "date-time"
+          nullable: true
+        asOf:
+          type: "string"
+          format: "date-time"
+        sentMessages:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+        uniqueOpenedMessages:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+        points:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/OpeningDynamicsPoint"
+      required:
+        - "campaignId"
+        - "startedAt"
+        - "asOf"
+        - "sentMessages"
+        - "uniqueOpenedMessages"
+        - "points"

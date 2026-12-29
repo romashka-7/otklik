@@ -1,0 +1,112 @@
+.container {
+  position: relative;
+  min-width: 0;
+}
+
+.container .select {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  width: 100%;
+  padding-inline: 16px 40px;
+  line-height: 42px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background-image: none;
+  cursor: pointer;
+}
+
+.select::picker-icon {
+  display: none;
+}
+
+.select:disabled {
+  cursor: default;
+}
+
+.option {
+  padding: 8px 16px;
+  font: var(--text-small);
+  color: var(--text-primary);
+  background-color: var(--color-surface-card);
+  cursor: pointer;
+}
+
+.option::checkmark {
+  display: none;
+}
+
+.option:hover,
+.option:focus {
+  background-color: var(--color-surface-sunken-light);
+}
+
+@supports (appearance: base-select) {
+  .select,
+  .select::picker(select) {
+    appearance: base-select;
+  }
+
+  .container .select {
+    display: block;
+    max-width: 100%;
+    min-width: 0;
+    line-height: 42px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .select::picker-icon {
+    display: none;
+  }
+
+  .select::picker(select) {
+    margin-block: 4px;
+    padding: 4px 0;
+    border: 1px solid var(--border-default);
+    border-radius: 0;
+    background-color: var(--color-surface-card);
+    box-shadow: 0 8px 24px var(--shadow);
+  }
+
+  .option {
+    display: flex;
+    align-items: center;
+    padding: 10px 16px;
+    font: var(--text-small);
+    color: var(--text-primary);
+    background-color: var(--color-surface-card);
+    cursor: pointer;
+  }
+
+  .option::checkmark {
+    display: none;
+  }
+
+  .option:hover,
+  .option:focus {
+    background-color: var(--color-surface-sunken-light);
+    color: var(--text-primary);
+  }
+
+  .option:checked {
+    background-color: var(--brand-primary-tint);
+    color: var(--brand-primary-strong);
+  }
+
+  .option:checked:hover {
+    background-color: var(--brand-primary-tint);
+  }
+}
+
+.chevron {
+  position: absolute;
+  inset-inline-end: 12px;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  transform: translateY(-50%) rotate(90deg);
+  pointer-events: none;
+}

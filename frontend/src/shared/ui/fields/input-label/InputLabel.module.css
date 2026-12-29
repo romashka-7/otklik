@@ -1,0 +1,62 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.fullWidth .input,
+.fullWidth .textarea {
+  width: 100%;
+}
+
+.container label {
+  font: var(--text-small-medium);
+  color: var(--text-primary);
+}
+
+.input {
+  width: 400px;
+
+  &::placeholder {
+    font: var(--text-body);
+    color: var(--text-muted)
+  }
+}
+
+.textarea {
+  border-radius: 0;
+  border: 1px solid var(--border-strong);
+  padding: 12px 16px;
+  outline: none;
+  width: 400px;
+  resize: none;
+  height: 96px;
+  font: var(--text-body);
+  color: var(--text-primary);
+
+  &::placeholder {
+    font: var(--text-body);
+    color: var(--text-muted)
+  }
+
+  &:disabled {
+    background-color: var(--color-surface-sunken);
+    color: var(--text-muted);
+    border-color: var(--border-default);
+  }
+
+  &:focus {
+    border-color: var(--brand-primary);
+  }
+}
+
+.errorInput[aria-invalid='true'] {
+  border-color: var(--state-error);
+}
+
+.errorLabel {
+  font: var(--text-caption);
+  line-height: 1.35;
+  color: var(--state-error);
+}

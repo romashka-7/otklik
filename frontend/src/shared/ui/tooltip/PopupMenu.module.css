@@ -1,0 +1,44 @@
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.popup {
+  flex-direction: column;
+
+  border: 1px solid var(--border-default);
+  background-color: var(--color-surface-card);
+
+  margin: 0;
+  inset: auto;
+  padding: 4px 0;
+
+  box-shadow: 0 8px 24px var(--shadow);
+
+  position-area: bottom span-left;
+  position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  margin-block: 4px;
+}
+
+.popup:popover-open {
+  display: flex;
+  flex-direction: column;
+}
+
+.row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 12px;
+
+  font: var(--text-small);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.disabled {
+  opacity: 0.6;
+  cursor: default;
+}

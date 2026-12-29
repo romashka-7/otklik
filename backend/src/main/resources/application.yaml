@@ -1,0 +1,46 @@
+otklik:
+  tracking:
+    ip-retention: ${OTKLIK_TRACKING_IP_RETENTION:P30D}
+
+server:
+  port: 8080
+spring:
+  data:
+    redis:
+      connect-timeout: 2s
+      timeout: 2s
+  rabbitmq:
+    connection-timeout: 5s
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+    listener:
+      simple:
+        prefetch: 1
+  datasource:
+    url: jdbc:postgresql://localhost:5432/otklik
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+      jdbc:
+        batch_size: 50
+        order_inserts: true
+
+  flyway:
+    enabled: true
+
+
+  mail:
+    host: ${SMTP_HOST}
+    port: ${SMTP_PORT}
+    default-encoding: UTF-8
+    properties:
+      "[mail.smtp.auth]": false
+      "[mail.smtp.starttls.enable]": false
+      "[mail.smtp.connectiontimeout]": 5000
+      "[mail.smtp.timeout]": 5000
+      "[mail.smtp.writetimeout]": 5000

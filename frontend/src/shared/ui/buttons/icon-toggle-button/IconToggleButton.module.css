@@ -1,0 +1,21 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 4px;
+}
+
+.active {
+  background-color: var(--brand-primary);
+
+  svg path{
+    stroke: white;
+  }
+}
+
+.active,
+.active * {
+  color: #fff;
+}

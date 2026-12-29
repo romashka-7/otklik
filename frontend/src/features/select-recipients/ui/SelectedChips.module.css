@@ -1,0 +1,11 @@
+.main {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.title {
+  font: var(--text-small-medium);
+  color: var(--text-primary);
+}

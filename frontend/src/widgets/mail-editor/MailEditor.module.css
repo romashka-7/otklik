@@ -1,0 +1,105 @@
+.editor,
+.editorWithSettings {
+  --mail-preview-width: 1000px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  width: 100%;
+  height: 100dvh;
+  overflow-x: hidden;
+}
+
+.headerWrapper {
+  min-width: 0;
+}
+
+:is(.editor, .editorWithSettings)[data-preview-device='mobile'] {
+  --mail-preview-width: 375px;
+}
+
+.editorWithSettings {
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: 400px minmax(0, 1fr) 400px;
+  min-height: 0;
+}
+
+.workspace[hidden] {
+  display: none;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  padding: 24px 24px;
+  gap: 36px;
+  border-right: 1px solid var(--border-default);
+  overflow: auto;
+}
+
+.propertiesPanel {
+  min-height: 0;
+  overflow: auto;
+  padding: 24px 24px;
+  border-inline-start: 1px solid var(--border-default);
+  background: var(--color-surface-card);
+
+}
+
+.interfaceBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+}
+
+.canvasContainer {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 28px 24px;
+  background: var(--color-surface-page);
+}
+
+.canvas {
+  width: 100%;
+  max-width: var(--mail-preview-width);
+  margin-inline: auto;
+  background: var(--color-surface-card);
+}
+
+/* The frame gets its height from the mail (device `height: 'auto'`), so the canvas layers
+   are put back into the flow and the container above scrolls instead of the frame. */
+.canvas :global(.gjs-cv-canvas),
+.canvas :global(.gjs-cv-canvas__frames),
+.canvas :global(.gjs-frame-wrapper) {
+  position: relative;
+  top: 0;
+  width: 100%;
+  height: auto;
+}
+
+/* Let the mail surface show through when fractional scaling exposes these layers. */
+.canvas :global(.gjs-editor),
+.canvas :global(.gjs-cv-canvas) {
+  background-color: transparent;
+}
+
+/* Text formatting lives in the properties panel, so the GrapesJS rich text toolbar is not shown. */
+.canvas :global(.gjs-rte-toolbar) {
+  display: none;
+}
+
+/* The global `* { color }` reset would otherwise paint the toolbar icons dark. */
+.canvas :global(.gjs-toolbar-item),
+.canvas :global(.gjs-toolbar-item *) {
+  color: #fff;
+}
+
+.block {
+  display: flex;
+  background-color: #1daff7;
+}

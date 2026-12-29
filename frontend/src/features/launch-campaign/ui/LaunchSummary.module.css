@@ -1,0 +1,119 @@
+.main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.title {
+  font: var(--text-body-medium);
+  color: var(--text-primary);
+}
+
+.rows {
+  min-width: 0;
+  margin: 0;
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 12px;
+  border-bottom: 1px solid var(--border-default);
+  font: var(--text-small);
+}
+
+.rowControl {
+  align-items: center;
+}
+
+.row dt {
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+.row dd {
+  margin: 0;
+  min-width: 0;
+  text-align: right;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.row dd.error {
+  color: var(--state-error);
+}
+
+.controlCell {
+  flex: 1;
+  max-width: 320px;
+  text-align: left;
+}
+
+.senderSelect {
+  width: 100%;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+.scheduleSection {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 4px;
+}
+
+.scheduleHeader {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.scheduleLabel {
+  font: var(--text-small-medium);
+  color: var(--text-primary);
+}
+
+.schedulePicker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.scheduleGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.scheduleGridFull {
+  grid-column: 1 / -1;
+}
+
+.scheduleHint {
+  font: var(--text-caption);
+  color: var(--text-secondary);
+}
+
+.previewMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  font: var(--text-small);
+  color: var(--text-secondary);
+}
+
+@media (max-width: 560px) {
+  .scheduleGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

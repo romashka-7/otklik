@@ -1,0 +1,21 @@
+.block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
+  width: 100%;
+  aspect-ratio: 1/0.4;
+
+  border: 1px solid var(--border-default);
+  font: var(--text-caption);
+  color: var(--text-primary);
+
+  cursor: pointer;
+}
+
+.icon {
+  width: 40px;
+  aspect-ratio: 1/1;
+}

@@ -1,0 +1,31 @@
+.label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font: var(--text-small);
+  color: var(--text-secondary)
+}
+
+.check {
+  color: var(--state-success)
+}
+
+.check svg path {
+  stroke: var(--state-success);
+}
+
+.error {
+  color: var(--state-error)
+}
+
+.error svg path {
+  stroke: var(--state-error);
+}
+
+.lock {
+  color: var(--text-muted)
+}
+
+.lock svg path {
+  stroke: var(--text-muted);
+}

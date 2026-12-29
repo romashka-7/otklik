@@ -1,0 +1,30 @@
+.badge {
+  height: 24px;
+  padding-inline: 12px;
+  font: var(--text-caption);
+  border-radius: 100px;
+  width: fit-content;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gray {
+  background-color: var(--color-surface-sunken);
+  color: var(--text-secondary)
+}
+
+.blue {
+  background-color: var(--brand-primary-tint);
+  color: var(--brand-primary-strong)
+}
+
+.green {
+  background-color: var(--state-success-tint);
+  color: var(--state-success)
+}
+
+.red {
+  background-color: var(--state-error-tint);
+  color: var(--state-error)
+}

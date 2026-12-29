@@ -1,0 +1,12 @@
+.includeChildren {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hint {
+  padding-left: 32px;
+  font: var(--text-caption);
+  color: var(--text-secondary);
+}

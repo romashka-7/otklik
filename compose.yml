@@ -1,0 +1,122 @@
+name: otklik-local
+
+# Local demo only. All published ports are limited to the loopback interface.
+x-postgres: &postgres
+  image: postgres:17-alpine
+  environment:
+    POSTGRES_USER: otklik
+    POSTGRES_PASSWORD: local-demo-pg
+    POSTGRES_DB: otklik
+  healthcheck:
+    test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "otklik", "-d", "otklik"]
+    interval: 3s
+    timeout: 3s
+    retries: 30
+
+services:
+  main-db:
+    <<: *postgres
+    volumes:
+      - main-data:/var/lib/postgresql/data
+
+  tracking-db:
+    <<: *postgres
+    volumes:
+      - tracking-data:/var/lib/postgresql/data
+
+  rabbit:
+    image: rabbitmq:4-alpine
+    hostname: rabbit
+    environment:
+      RABBITMQ_DEFAULT_USER: otklik
+      RABBITMQ_DEFAULT_PASS: local-demo-mq
+    volumes:
+      - rabbit-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    ports:
+      - "127.0.0.1:8025:8025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  tracking:
+    build: ./tracking
+    depends_on:
+      tracking-db: {condition: service_healthy}
+    environment:
+      TRACKING_DB_URL: jdbc:postgresql://tracking-db:5432/otklik
+      TRACKING_DB_USER: otklik
+      TRACKING_DB_PASSWORD: local-demo-pg
+      TRACKING_SERVICE_TOKEN: local-demo-tracking-token
+    ports:
+      - "127.0.0.1:8081:8081"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8081/p/healthcheck"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  backend:
+    build: ./backend
+    depends_on:
+      main-db: {condition: service_healthy}
+      tracking: {condition: service_healthy}
+      rabbit: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      mailpit: {condition: service_healthy}
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://main-db:5432/otklik
+      DB_USERNAME: otklik
+      DB_PASSWORD: local-demo-pg
+      SPRING_FLYWAY_LOCATIONS: classpath:db/migration,filesystem:demo
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      OTKLIK_TRACKING_INTEGRATIONORIGIN: http://tracking:8081
+      OTKLIK_TRACKING_PUBLICORIGIN: http://127.0.0.1:8081
+      OTKLIK_TRACKING_SERVICETOKEN: local-demo-tracking-token
+      OTKLIK_TRACKING_POLLDELAYMS: "2000"
+      OTKLIK_CAMPAIGN_RABBITENABLED: "true"
+      SPRING_RABBITMQ_HOST: rabbit
+      SPRING_RABBITMQ_USERNAME: otklik
+      SPRING_RABBITMQ_PASSWORD: local-demo-mq
+      OTKLIK_CAMPAIGN_REDISLIMITENABLED: "true"
+      SPRING_DATA_REDIS_HOST: redis
+      OTKLIK_CAMPAIGN_EMAILSPERMINUTE: "30"
+    ports:
+      - "127.0.0.1:8080:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/v3/api-docs"]
+      interval: 10s
+      timeout: 8s
+      retries: 30
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      backend: {condition: service_healthy}
+    environment:
+      BACKEND_URL: http://backend:8080
+    ports:
+      - "127.0.0.1:5173:80"
+
+volumes:
+  main-data:
+  tracking-data:
+  rabbit-data:

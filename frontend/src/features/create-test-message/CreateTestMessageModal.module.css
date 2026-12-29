@@ -1,0 +1,47 @@
+.modal {
+  max-width: 520px;
+}
+
+.input {
+  width: 100%;
+}
+
+.results,
+.employeeSelect,
+.searchError {
+  display: grid;
+  gap: 8px;
+}
+
+.employeeSelect {
+  font: var(--text-small-medium);
+}
+
+.searchError button {
+  justify-self: start;
+}
+
+.trackingBox {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--border-default);
+  background: var(--color-surface-card);
+  font: var(--text-small);
+}
+
+.trackingHeader,
+.trackingRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.trackingHeader {
+  font: var(--text-small-medium);
+}
+
+.trackingError {
+  color: var(--color-danger, #d92d20);
+}

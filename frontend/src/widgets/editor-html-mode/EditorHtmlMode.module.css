@@ -1,0 +1,47 @@
+.container {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 0;
+}
+
+.code {
+  min-width: 0;
+  min-height: 0;
+  background: #272a2d;
+  border-inline-end: 1px solid var(--border-default);
+}
+
+.codeMirror {
+  height: 100%;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.codeMirror :global(.cm-scroller) {
+  padding-block: 16px;
+}
+
+.codeMirror :global(.cm-gutters) {
+  padding-inline-start: 8px;
+}
+
+.codeMirror :global(.cm-lineNumbers .cm-gutterElement) {
+  padding-inline: 8px 16px;
+}
+
+.previewContainer {
+  min-width: 0;
+  min-height: 0;
+  padding: 28px 24px;
+  background: var(--color-surface-page);
+}
+
+.preview {
+  display: block;
+  width: 100%;
+  max-width: var(--mail-preview-width, 1000px);
+  height: 100%;
+  margin-inline: auto;
+  border: 0;
+  background: var(--color-surface-card);
+}

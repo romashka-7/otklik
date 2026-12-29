@@ -1,0 +1,41 @@
+.container {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 18px;
+  height: 36px;
+  background-color: var(--color-surface-sunken);
+  width: fit-content;
+}
+
+.button {
+  font: var(--text-small-medium);
+  color: var(--text-secondary);
+  padding-inline: 16px;
+  height: 28px;
+  border-radius: 14px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
+
+  transition: all 0.1s ease-in-out;
+
+  &:hover {
+    background-color: var(--color-surface-sunken-light);
+  }
+
+  &:active {
+    scale: 0.98;
+  }
+}
+
+.active {
+  background-color: white;
+  padding-inline: 16px;
+  color: var(--text-primary);
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--brand-primary-strong);
+}

@@ -1,0 +1,178 @@
+.content {
+  width: 560px;
+  border: 1px solid var(--border-default);
+  border-radius: 12px;
+  padding: clamp(16px, 4vw, 28px);
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.header h2 {
+  color: var(--text-primary);
+  font: var(--text-title);
+}
+
+.header p,
+.hint,
+.error {
+  font: var(--text-small);
+  line-height: 1.4;
+}
+
+.hint {
+  color: var(--text-secondary);
+}
+
+.error {
+  color: var(--state-error);
+}
+
+.source,
+.gallery {
+  display: grid;
+  gap: 8px;
+}
+
+.iconButton {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  place-items: center;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.iconButton:hover {
+  background: var(--color-surface-sunken);
+}
+
+.iconButton path {
+  stroke: var(--text-secondary);
+}
+
+.dropzone {
+  display: grid;
+  width: 100%;
+  min-height: 148px;
+  justify-items: center;
+  align-content: center;
+  gap: 6px;
+  padding: 16px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 8px;
+  background: var(--color-surface-sunken-light);
+  cursor: pointer;
+}
+
+.dropzone:hover,
+.dragging {
+  border-color: var(--brand-primary-strong);
+  background: var(--brand-primary-tint);
+}
+
+.imageIcon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 2px;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--brand-primary-tint);
+}
+
+.imageIcon path {
+  stroke: var(--brand-primary-strong);
+}
+
+.dropTitle {
+  color: var(--brand-primary-strong);
+  font: var(--text-body-medium);
+}
+
+.label {
+  color: var(--text-primary);
+  font: var(--text-small-medium);
+}
+
+.urlRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+}
+
+.submit {
+  min-height: 44px;
+}
+
+.assets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+  gap: 8px;
+  list-style: none;
+}
+
+.asset {
+  position: relative;
+  min-width: 0;
+}
+
+.thumbnail {
+  display: grid;
+  width: 100%;
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid var(--border-default);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.thumbnail:hover {
+  border-color: var(--brand-primary-strong);
+}
+
+.thumbnail img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  background: var(--color-surface-sunken-light);
+}
+
+.thumbnail span {
+  overflow: hidden;
+  color: var(--text-secondary);
+  font: var(--text-caption);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.remove {
+  position: absolute;
+  top: 8px;
+  inset-inline-end: 8px;
+  width: 24px;
+  height: 24px;
+  background: var(--color-surface-card);
+}
+
+.content button:focus-visible {
+  outline: 2px solid var(--brand-primary-strong);
+  outline-offset: 2px;
+}
+
+@media (max-width: 420px) {
+  .urlRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .submit {
+    justify-self: start;
+  }
+}

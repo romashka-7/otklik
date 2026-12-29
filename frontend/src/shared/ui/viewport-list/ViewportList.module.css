@@ -1,0 +1,134 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 24px;
+  width: 100%;
+  min-width: 0;
+  max-width: var(--max-width);
+  padding: clamp(24px, 5vh, 48px) var(--page-gutter);
+}
+
+.viewport {
+  min-height: 0;
+}
+
+.viewport > :not(.results):not(.scrollFadeWrap) {
+  flex-shrink: 0;
+}
+
+.results {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: none;
+  --list-columns: 1;
+  --list-row-gap: 0px;
+}
+
+.results::-webkit-scrollbar,
+.viewport::-webkit-scrollbar {
+  display: none;
+}
+
+.scrollFadeWrap {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.scrollFadeContent {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-block: 4px 12px;
+}
+
+.fadeTop,
+.fadeBottom {
+  position: absolute;
+  inset-inline: 0;
+  height: 36px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  z-index: 2;
+}
+
+.fadeTop {
+  top: 0;
+  background: linear-gradient(to bottom, var(--color-surface-page) 0%, transparent 100%);
+}
+
+.fadeBottom {
+  bottom: 0;
+  background: linear-gradient(to top, var(--color-surface-page) 0%, transparent 100%);
+}
+
+.fadeVisible {
+  opacity: 1;
+}
+
+@media (max-height: 440px) {
+  .viewport {
+    overflow: auto;
+    scrollbar-width: none;
+  }
+
+  .scrollFadeWrap,
+  .results {
+    flex-basis: min(42dvh, var(--list-row-height));
+  }
+}
+
+.cards {
+  --list-columns: 3;
+  --list-row-gap: 24px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(var(--list-columns), minmax(0, 1fr));
+  gap: var(--list-row-gap);
+  padding: 5px;
+}
+
+.pagination {
+  flex: none;
+  min-height: 40px;
+}
+
+.empty {
+  display: grid;
+  flex: 1;
+  place-items: center;
+}
+
+.results > .empty {
+  min-height: 100%;
+}
+
+@media (max-width: 1050px) {
+  .cards { --list-columns: 2; }
+}
+
+@media (max-width: 660px) {
+  .page { gap: 16px; }
+}
+
+@media (max-width: 720px) {
+  .cards {
+    --list-columns: 1;
+    --list-row-gap: 16px;
+  }
+}
+
+@media (max-height: 640px) {
+  .viewport {
+    gap: 12px;
+    padding-block: 12px;
+  }
+}

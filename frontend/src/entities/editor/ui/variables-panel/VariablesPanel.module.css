@@ -1,0 +1,52 @@
+.panel,
+.heading,
+.list {
+  display: flex;
+  flex-direction: column;
+}
+
+.panel {
+  gap: 24px;
+}
+
+.list {
+  gap: 12px
+}
+
+.heading {
+  gap: 4px;
+}
+
+.heading p,
+.variable span {
+  color: var(--text-secondary);
+  font: var(--text-small);
+}
+
+.list {
+  list-style: none;
+}
+
+.variable {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.variable[aria-disabled='true'] {
+  cursor: grab;
+}
+
+.variable code {
+  padding: 6px 8px;
+  background: var(--brand-primary-tint);
+  color: var(--brand-primary-strong);
+  font: 12px/1.2 monospace;
+}
+
+.variable:focus-visible {
+  outline: 2px solid var(--brand-primary-strong);
+  outline-offset: 2px;
+}

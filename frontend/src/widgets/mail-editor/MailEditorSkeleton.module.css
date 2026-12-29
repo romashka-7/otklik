@@ -1,0 +1,93 @@
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 24px;
+  background: var(--color-surface-card);
+  border-bottom: 1px solid var(--border-default);
+}
+
+.headerLeft {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.headerTitles {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+
+.headerActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.settingsBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 24px;
+  padding: 12px 24px;
+  background: var(--color-surface-card);
+  border-bottom: 1px solid var(--border-default);
+}
+
+.settingItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.blocksGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.variablesList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.variableRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.letterCard {
+  width: 100%;
+  max-width: 640px;
+  margin-inline: auto;
+  padding: 40px 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: var(--color-surface-card);
+  border: 1px solid var(--border-default);
+}
+
+.propertiesList {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.propertyField {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}

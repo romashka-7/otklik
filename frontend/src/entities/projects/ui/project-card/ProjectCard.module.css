@@ -1,0 +1,101 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+  height: var(--list-row-height, 184px);
+  min-width: 0;
+  background-color: var(--color-surface-card);
+  border: 1px solid var(--border-default);
+  justify-content: space-between;
+
+  cursor: pointer;
+  transition: scale 0.1s ease-in-out;
+
+  &:hover:not(:has(:popover-open)) {
+    scale: 1.02;
+  }
+
+  &:active:not(:has(button:active)):not(:has(:popover-open)) {
+    scale: 0.98;
+  }
+}
+
+.headerRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.textContainer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.menuTrigger {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  z-index: 2;
+}
+
+.textContainer p {
+  font: var(--text-small);
+  color: var(--text-secondary)
+}
+
+.textContainer h3,
+.textContainer p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.button {
+  flex: none;
+  display: flex;
+  width: 32px;
+  height: 32px;
+  border-radius: 50px;
+  border: 1px solid var(--brand-primary);
+  align-items: center;
+  justify-content: center;
+  align-self: flex-end;
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  &:hover {
+    background-color: var(--brand-primary);
+  }
+}
+
+.button path {
+  stroke: var(--brand-primary);
+}
+
+.button:hover path {
+  transition: all 0.2s ease;
+  stroke: white;
+}
+
+.skeletonCard {
+  cursor: default;
+  pointer-events: none;
+
+  &:hover,
+  &:active {
+    scale: 1;
+  }
+}
+
+.skeletonAction {
+  align-self: flex-end;
+}
